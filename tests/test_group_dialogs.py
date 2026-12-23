@@ -8,7 +8,7 @@ really returns.
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from telethon import utils
@@ -24,7 +24,7 @@ pytestmark = pytest.mark.usefixtures("credentials")
 
 COMMAND = {command.name: command for command in COMMANDS}
 PHONE = "+10000000000"
-DATE = datetime(2026, 12, 23, 9, 30, tzinfo=timezone.utc)
+DATE = datetime(2026, 12, 23, 9, 30, tzinfo=UTC)
 
 
 def user(**overrides):
@@ -131,12 +131,16 @@ def test_iter_dialogs_options_use_the_telethon_parameter_names(use_client):
     client = use_client(RecordingClient(returns={"iter_dialogs": []}))
     argv = [
         "iter-dialogs",
-        "--limit", "5",
-        "--offset-date", "2026-12-01T10:00:00",
-        "--offset-id", "9",
+        "--limit",
+        "5",
+        "--offset-date",
+        "2026-12-01T10:00:00",
+        "--offset-id",
+        "9",
         "--ignore-pinned",
         "--no-ignore-migrated",
-        "--folder", "1",
+        "--folder",
+        "1",
         "--archived",
     ]
     assert main(argv) == EXIT_OK
@@ -167,9 +171,30 @@ def test_iter_dialogs_prints_each_chat_in_the_documented_shape(use_client, capsy
     assert main(["iter-dialogs", "--limit", "0"]) == EXIT_OK
     out = capsys.readouterr().out
     assert json.loads(out) == [
-        {"id": 1, "name": "Example User", "kind": "user", "unread_count": 3, "pinned": False, "archived": False},
-        {"id": -7, "name": "Test Group", "kind": "group", "unread_count": 3, "pinned": True, "archived": False},
-        {"id": -1000000000005, "name": "News", "kind": "channel", "unread_count": 3, "pinned": False, "archived": True},
+        {
+            "id": 1,
+            "name": "Example User",
+            "kind": "user",
+            "unread_count": 3,
+            "pinned": False,
+            "archived": False,
+        },
+        {
+            "id": -7,
+            "name": "Test Group",
+            "kind": "group",
+            "unread_count": 3,
+            "pinned": True,
+            "archived": False,
+        },
+        {
+            "id": -1000000000005,
+            "name": "News",
+            "kind": "channel",
+            "unread_count": 3,
+            "pinned": False,
+            "archived": True,
+        },
     ]
     assert PHONE not in out
 
@@ -306,9 +331,7 @@ def test_delete_dialog_for_an_unknown_chat_is_a_clear_error(use_client, capsys):
 def test_edit_folder_one_number_applies_to_every_chat(use_client):
     client = use_client(RecordingClient())
     assert main(["edit-folder", "@alpha", "-1001234567890", "--folder", "1", "--yes"]) == EXIT_OK
-    assert client.method_calls("edit_folder") == [
-        {"entity": ["@alpha", -1001234567890], "folder": [1, 1]}
-    ]
+    assert client.method_calls("edit_folder") == [{"entity": ["@alpha", -1001234567890], "folder": [1, 1]}]
 
 
 def test_edit_folder_one_number_per_chat_in_order(use_client):

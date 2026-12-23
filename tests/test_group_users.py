@@ -7,7 +7,7 @@ Telethon TL types, so the output is checked against the shapes Telethon really p
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from telethon.tl import types
@@ -20,7 +20,7 @@ pytestmark = pytest.mark.usefixtures("credentials")
 
 COMMAND = {command.name: command for command in COMMANDS}
 PHONE = "+10000000000"
-DATE = datetime(2026, 12, 23, 9, 30, tzinfo=timezone.utc)
+DATE = datetime(2026, 12, 23, 9, 30, tzinfo=UTC)
 
 
 def user(**overrides):

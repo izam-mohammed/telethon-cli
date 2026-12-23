@@ -19,7 +19,19 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
+    "ruff==0.17.6",
 ]
+
+[tool.ruff]
+line-length = 110
+target-version = "py313"
+# reference/ is Telethon's source, kept for reading. It is not ours to lint.
+extend-exclude = ["reference"]
+
+[tool.ruff.lint]
+# A starting set. Line length is left to the formatter.
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

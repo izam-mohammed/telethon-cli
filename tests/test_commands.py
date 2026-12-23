@@ -28,6 +28,7 @@ def run(name: str, tmp_path, **fields) -> object:
 
 # --- get-me ---------------------------------------------------------------
 
+
 def test_get_me_returns_the_user_without_phone(tmp_path, use_client):
     use_client(FakeClient(me=make_user()))
     result = run("get-me", tmp_path)
@@ -42,6 +43,7 @@ def test_get_me_raises_not_logged_in_when_telethon_returns_none(tmp_path, use_cl
 
 
 # --- start ----------------------------------------------------------------
+
 
 def set_tty(monkeypatch, is_terminal: bool) -> None:
     """Pretend stdin is (or is not) a terminal, as the client module checks it."""
@@ -72,6 +74,7 @@ def test_other_commands_never_prompt_when_not_logged_in(tmp_path, use_client):
 
 # --- get-dialogs ----------------------------------------------------------
 
+
 def test_get_dialogs_default_limit_is_twenty(tmp_path, use_client):
     fake = use_client(FakeClient(dialogs=[make_dialog(id=i) for i in range(30)]))
     result = run("get-dialogs", tmp_path, limit=20)
@@ -94,6 +97,7 @@ def test_get_dialogs_refuses_a_negative_limit(tmp_path, use_client):
 
 
 # --- get-messages ---------------------------------------------------------
+
 
 def test_get_messages_passes_numeric_ids_as_integers(tmp_path, use_client):
     fake = use_client(FakeClient(messages=[make_message()]))
@@ -125,6 +129,7 @@ def test_to_entity_treats_only_whole_numbers_as_ids():
 
 # --- send-message ---------------------------------------------------------
 
+
 def test_send_message_without_yes_is_refused_and_never_connects(tmp_path, forbid_client):
     with pytest.raises(GuardError, match="--yes"):
         run("send-message", tmp_path, chat="@somebody", text="hi", yes=False, dry_run=False)
@@ -145,6 +150,7 @@ def test_send_message_with_yes_sends_and_returns_the_message(tmp_path, use_clien
 
 # --- open_client ----------------------------------------------------------
 
+
 def test_open_client_always_disconnects(tmp_path, use_client):
     fake = use_client(FakeClient(authorized=True, me=make_user()))
 
@@ -157,6 +163,7 @@ def test_open_client_always_disconnects(tmp_path, use_client):
 
 
 # --- registry -------------------------------------------------------------
+
 
 def test_every_implemented_command_has_a_unique_kebab_case_name():
     names = [command.name for command in COMMANDS]

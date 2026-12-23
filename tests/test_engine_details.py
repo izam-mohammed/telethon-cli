@@ -8,9 +8,8 @@ import asyncio
 import logging
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 from telethon.tl import types as tl
@@ -19,7 +18,7 @@ from telethon_cli import client as client_module
 from telethon_cli.cli import EXIT_INTERRUPTED, main
 from telethon_cli.commands.spec import Arg, Spec, build_command, call_method, execute
 from telethon_cli.config import Settings
-from telethon_cli.errors import CliError, ChatNotFound
+from telethon_cli.errors import ChatNotFound, CliError
 from telethon_cli.logs import configure_console, describe_args
 from telethon_cli.output import entity_dict, to_plain
 from tests.conftest import RecordingClient
@@ -36,6 +35,7 @@ def settings_for(tmp_path: Path) -> Settings:
 
 
 # --- argument kinds ----------------------------------------------------------
+
 
 def test_every_kind_parses_its_value():
     spec = Spec(
@@ -54,18 +54,27 @@ def test_every_kind_parses_its_value():
     )
     args = parser_for(spec).parse_args(
         [
-            "--count", "3",
-            "--ratio", "0.5",
-            "--when", "2026-12-23T10:00:00+00:00",
-            "--target", "~/notes.txt",
-            "--payload", "[1, 2]",
-            "--chats", "@a", "-100123",
-            "--ids", "7", "8",
+            "--count",
+            "3",
+            "--ratio",
+            "0.5",
+            "--when",
+            "2026-12-23T10:00:00+00:00",
+            "--target",
+            "~/notes.txt",
+            "--payload",
+            "[1, 2]",
+            "--chats",
+            "@a",
+            "-100123",
+            "--ids",
+            "7",
+            "8",
         ]
     )
     assert args.count == 3
     assert args.ratio == 0.5
-    assert args.when == datetime(2026, 12, 23, 10, 0, tzinfo=timezone.utc)
+    assert args.when == datetime(2026, 12, 23, 10, 0, tzinfo=UTC)
     assert args.target == Path("~/notes.txt").expanduser()
     assert args.payload == [1, 2]
     assert args.chats == ["@a", -100123]
@@ -120,6 +129,7 @@ def test_invalid_specs_and_reserved_names_are_refused_when_defined(factory):
 
 # --- running a spec ----------------------------------------------------------
 
+
 def test_a_custom_runner_replaces_the_generic_call(tmp_path):
     async def runner(args, settings):
         return {"custom": args.name}
@@ -158,7 +168,12 @@ def test_a_chat_not_found_on_send_message_is_reported_clearly(tmp_path, use_clie
     with pytest.raises(ChatNotFound, match="ghost"):
         asyncio.run(
             execute(
-                Spec(method="send_message", summary="x", effect="write", args=(Arg("entity", kind="entity", required=True), Arg("message", required=True))),
+                Spec(
+                    method="send_message",
+                    summary="x",
+                    effect="write",
+                    args=(Arg("entity", kind="entity", required=True), Arg("message", required=True)),
+                ),
                 {"entity": "@ghost", "message": "hi"},
                 settings_for(tmp_path),
             )
@@ -167,12 +182,17 @@ def test_a_chat_not_found_on_send_message_is_reported_clearly(tmp_path, use_clie
 
 # --- output shapes -----------------------------------------------------------
 
+
 def test_chats_and_channels_are_described_with_their_kind():
     chat = tl.Chat(
         id=5, title="Family", photo=tl.ChatPhotoEmpty(), participants_count=2, date=None, version=1
     )
-    channel = tl.Channel(id=6, title="News", photo=tl.ChatPhotoEmpty(), date=None, creator=False, access_hash=1, broadcast=True)
-    group = tl.Channel(id=7, title="Team", photo=tl.ChatPhotoEmpty(), date=None, creator=False, access_hash=1, megagroup=True)
+    channel = tl.Channel(
+        id=6, title="News", photo=tl.ChatPhotoEmpty(), date=None, creator=False, access_hash=1, broadcast=True
+    )
+    group = tl.Channel(
+        id=7, title="Team", photo=tl.ChatPhotoEmpty(), date=None, creator=False, access_hash=1, megagroup=True
+    )
     assert entity_dict(chat)["kind"] == "group"
     assert entity_dict(channel)["kind"] == "channel"
     assert entity_dict(group)["kind"] == "supergroup"
@@ -184,7 +204,7 @@ def test_plain_values_paths_bytes_sets_and_nesting_are_converted():
     assert to_plain(b"abc") == "<3 bytes>"
     assert to_plain(Path("/tmp/x")) == "/tmp/x"
     assert to_plain({3, 1}) in ([3, 1], [1, 3])
-    assert to_plain(datetime(2026, 12, 23, tzinfo=timezone.utc)).startswith("2026-12-23")
+    assert to_plain(datetime(2026, 12, 23, tzinfo=UTC)).startswith("2026-12-23")
 
 
 def test_secret_keys_are_dropped_at_every_depth():
@@ -218,6 +238,7 @@ def test_an_unknown_object_is_printed_as_text():
 
 # --- logging -----------------------------------------------------------------
 
+
 @pytest.mark.parametrize(
     "verbose, quiet, expected",
     [(True, False, logging.DEBUG), (False, True, logging.WARNING), (False, False, logging.INFO)],
@@ -237,6 +258,7 @@ def test_describe_args_shows_list_counts_and_hides_secret_text():
 
 # --- client factory ----------------------------------------------------------
 
+
 def test_make_client_builds_a_client_for_the_session_without_connecting(tmp_path):
     settings = settings_for(tmp_path)
     built = client_module.make_client(settings)
@@ -250,8 +272,11 @@ def test_make_client_builds_a_client_for_the_session_without_connecting(tmp_path
 
 # --- entry point and CLI paths -----------------------------------------------
 
+
 def test_python_dash_m_runs_the_cli():
-    result = subprocess.run([sys.executable, "-m", "telethon_cli", "--version"], capture_output=True, text=True)
+    result = subprocess.run(
+        [sys.executable, "-m", "telethon_cli", "--version"], capture_output=True, text=True
+    )
     assert result.returncode == 0
     assert result.stdout.startswith("tg ")
 

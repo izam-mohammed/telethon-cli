@@ -134,7 +134,12 @@ def test_no_results_print_an_empty_list_with_no_next_offset(use_client, capsys):
 def test_inline_query_sends_no_message_to_any_chat(use_client):
     client = use_client(RecordingClient(returns={"inline_query": results(article())}))
     assert main(["inline-query", "@like", "q", "--entity", "-1001234567890"]) == EXIT_OK
-    assert {name for name, _ in client.calls} == {"connect", "is_user_authorized", "inline_query", "disconnect"}
+    assert {name for name, _ in client.calls} == {
+        "connect",
+        "is_user_authorized",
+        "inline_query",
+        "disconnect",
+    }
 
 
 def test_the_query_text_is_not_written_to_the_console_log(use_client, capsys):

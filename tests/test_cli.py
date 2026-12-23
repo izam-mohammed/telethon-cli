@@ -10,7 +10,7 @@ from telethon.errors import FloodWaitError, RPCError
 
 from telethon_cli.cli import EXIT_FLOOD, EXIT_OK, EXIT_TELEGRAM, EXIT_USAGE, build_parser, main
 from telethon_cli.commands import COMMANDS
-from tests.conftest import FakeClient, make_dialog, make_user
+from tests.conftest import FakeClient, make_dialog
 
 
 def test_help_lists_every_registered_command(capsys):

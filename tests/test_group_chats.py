@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import inspect
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import Any
 
@@ -20,8 +20,7 @@ from telethon.tl import types as tl
 from telethon.tl.custom.participantpermissions import ParticipantPermissions
 
 from telethon_cli.cli import EXIT_FLOOD, EXIT_OK, EXIT_TELEGRAM, EXIT_USAGE, main
-from telethon_cli.commands import COMMANDS
-from telethon_cli.commands import group_chats
+from telethon_cli.commands import COMMANDS, group_chats
 from telethon_cli.commands.group_chats import ACTION_CHOICES, SPECS
 from tests.conftest import RecordingClient
 
@@ -52,19 +51,50 @@ LIST_COMMANDS = [
     ("iter-profile-photos", "iter_profile_photos"),
 ]
 ADMIN_LOG_FILTERS = [
-    "join", "leave", "invite", "restrict", "unrestrict", "ban", "unban", "promote",
-    "demote", "info", "settings", "pinned", "edit", "delete", "group_call",
+    "join",
+    "leave",
+    "invite",
+    "restrict",
+    "unrestrict",
+    "ban",
+    "unban",
+    "promote",
+    "demote",
+    "info",
+    "settings",
+    "pinned",
+    "edit",
+    "delete",
+    "group_call",
 ]
 EDIT_ADMIN_RIGHTS = [
-    "change_info", "post_messages", "edit_messages", "delete_messages", "ban_users",
-    "invite_users", "pin_messages", "add_admins", "manage_call", "anonymous",
+    "change_info",
+    "post_messages",
+    "edit_messages",
+    "delete_messages",
+    "ban_users",
+    "invite_users",
+    "pin_messages",
+    "add_admins",
+    "manage_call",
+    "anonymous",
 ]
 EDIT_PERMISSION_RIGHTS = [
-    "view_messages", "send_messages", "send_media", "send_stickers", "send_gifs", "send_games",
-    "send_inline", "embed_link_previews", "send_polls", "change_info", "invite_users", "pin_messages",
+    "view_messages",
+    "send_messages",
+    "send_media",
+    "send_stickers",
+    "send_gifs",
+    "send_games",
+    "send_inline",
+    "embed_link_previews",
+    "send_polls",
+    "change_info",
+    "invite_users",
+    "pin_messages",
 ]
 
-WHEN = datetime(2026, 12, 23, 9, 30, tzinfo=timezone.utc)
+WHEN = datetime(2026, 12, 23, 9, 30, tzinfo=UTC)
 PHONE = "+10000000000"
 
 
@@ -221,14 +251,35 @@ def test_participant_search_maps_to_telethon_search(credentials, use_client):
 def test_admin_log_options_map_to_telethon_names(credentials, use_client):
     fake = use_client(RecordingClient({"get_admin_log": []}))
     argv = [
-        "get-admin-log", "-100", "--limit", "5", "--search", "heck", "--max-id", "900",
-        "--min-id", "10", "--admins", "111", "@two", "--delete", "--no-promote", "--ban",
+        "get-admin-log",
+        "-100",
+        "--limit",
+        "5",
+        "--search",
+        "heck",
+        "--max-id",
+        "900",
+        "--min-id",
+        "10",
+        "--admins",
+        "111",
+        "@two",
+        "--delete",
+        "--no-promote",
+        "--ban",
     ]
     assert main(argv) == EXIT_OK
     assert fake.method_calls("get_admin_log") == [
         {
-            "entity": -100, "limit": 5, "search": "heck", "max_id": 900, "min_id": 10,
-            "admins": [111, "@two"], "delete": True, "promote": False, "ban": True,
+            "entity": -100,
+            "limit": 5,
+            "search": "heck",
+            "max_id": 900,
+            "min_id": 10,
+            "admins": [111, "@two"],
+            "delete": True,
+            "promote": False,
+            "ban": True,
         }
     ]
 
@@ -268,8 +319,15 @@ def test_each_edit_permissions_right_maps_to_its_telethon_name(credentials, use_
 def test_edit_permissions_passes_only_the_restrictions_given(credentials, use_client):
     fake = use_client(RecordingClient())
     argv = [
-        "edit-permissions", "-100", "--user", "111", "--until-date", "2026-12-31T10:00:00",
-        "--no-send-messages", "--no-send-media", "--yes",
+        "edit-permissions",
+        "-100",
+        "--user",
+        "111",
+        "--until-date",
+        "2026-12-31T10:00:00",
+        "--no-send-messages",
+        "--no-send-media",
+        "--yes",
     ]
     assert main(argv) == EXIT_OK
     assert fake.method_calls("edit_permissions") == [
@@ -371,11 +429,19 @@ def test_write_and_destructive_commands_refuse_to_run_without_yes(credentials, u
 DRY_RUNS = [
     (
         ["action", "-100", "typing", "--dry-run"],
-        {"method": "action", "effect": "write", "arguments": {"entity": -100, "action": "typing", "seconds": 4.0}},
+        {
+            "method": "action",
+            "effect": "write",
+            "arguments": {"entity": -100, "action": "typing", "seconds": 4.0},
+        },
     ),
     (
         ["edit-admin", "-100", "111", "--is-admin", "--dry-run"],
-        {"method": "edit_admin", "effect": "write", "arguments": {"entity": -100, "user": 111, "is_admin": True}},
+        {
+            "method": "edit_admin",
+            "effect": "write",
+            "arguments": {"entity": -100, "user": 111, "is_admin": True},
+        },
     ),
     (
         ["edit-permissions", "-100", "--no-send-polls", "--dry-run"],
@@ -441,7 +507,14 @@ def test_get_permissions_for_an_admin_prints_role_and_rights(credentials, use_cl
     use_client(RecordingClient({"get_permissions": ParticipantPermissions(participant, False)}))
     assert main(["get-permissions", "-100", "--user", "111"]) == EXIT_OK
     out = json.loads(capsys.readouterr().out)
-    assert set(out) == {"is_creator", "is_admin", "is_banned", "has_left", "has_default_permissions", "rights"}
+    assert set(out) == {
+        "is_creator",
+        "is_admin",
+        "is_banned",
+        "has_left",
+        "has_default_permissions",
+        "rights",
+    }
     assert out["is_admin"] is True and out["is_creator"] is False
     assert set(out["rights"]) == set(group_chats.RIGHT_NAMES)
     assert out["rights"]["pin_messages"] is True
@@ -464,9 +537,7 @@ def test_get_permissions_without_a_user_prints_the_chat_default_rights(credentia
 
 
 def test_get_stats_prints_telethon_fields_without_the_phone(credentials, use_client, capsys):
-    stats = DumpedResult(
-        {"followers": {"current": 1234}, "top_admins": [{"user_id": 111, "phone": PHONE}]}
-    )
+    stats = DumpedResult({"followers": {"current": 1234}, "top_admins": [{"user_id": 111, "phone": PHONE}]})
     use_client(RecordingClient({"get_stats": stats}))
     assert main(["get-stats", "-100"]) == EXIT_OK
     out = capsys.readouterr().out
@@ -516,7 +587,9 @@ def test_action_unknown_chat_is_a_clear_chat_not_found(credentials, use_client, 
     assert "Traceback" not in err
 
 
-@pytest.mark.parametrize("cli_name, method", [("get-admin-log", "get_admin_log"), ("iter-admin-log", "iter_admin_log")])
+@pytest.mark.parametrize(
+    "cli_name, method", [("get-admin-log", "get_admin_log"), ("iter-admin-log", "iter_admin_log")]
+)
 def test_admin_log_unknown_chat_is_a_clear_chat_not_found(credentials, use_client, capsys, cli_name, method):
     use_client(RecordingClient(errors={method: ValueError('No user has "nobody" as username')}))
     assert main([cli_name, "@nobody"]) == EXIT_TELEGRAM

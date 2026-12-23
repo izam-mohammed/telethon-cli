@@ -112,9 +112,7 @@ def to_plain(value: Any, depth: int = 0) -> Any:
         return entity_dict(value)
     if isinstance(value, dict):
         return {
-            str(key): to_plain(item, depth + 1)
-            for key, item in value.items()
-            if str(key) not in REDACT_KEYS
+            str(key): to_plain(item, depth + 1) for key, item in value.items() if str(key) not in REDACT_KEYS
         }
     if isinstance(value, (list, tuple, set)):
         return [to_plain(item, depth + 1) for item in value]

@@ -43,6 +43,7 @@ import argparse
 import inspect
 import json
 import logging
+import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -52,15 +53,13 @@ from typing import Any, Literal
 from telethon_cli.client import open_client, to_entity
 from telethon_cli.commands.base import Command
 from telethon_cli.config import Settings
-import re
-
 from telethon_cli.errors import CliError, GuardError, UsageError, chat_not_found
-
-# The wording Telethon uses when it cannot turn a chat, user or username into an entity.
-_ENTITY_ERROR = re.compile(r"entity|username|no user has|could not find|cannot find", re.IGNORECASE)
 from telethon_cli.output import NO_OUTPUT, to_plain
 
 log = logging.getLogger(__name__)
+
+# The wording Telethon uses when it cannot turn a chat, user or username into an entity.
+_ENTITY_ERROR = re.compile(r"entity|username|no user has|could not find|cannot find", re.IGNORECASE)
 
 Effect = Literal["read", "local", "login", "write", "destructive"]
 EFFECTS: frozenset[str] = frozenset({"read", "local", "login", "write", "destructive"})
@@ -171,9 +170,7 @@ def _configure(spec: Spec) -> Callable[[argparse.ArgumentParser], None]:
             converter = _CONVERTERS.get(arg.kind)  # bool has no converter: it uses a switch
             nargs = "+" if arg.many else None
             if arg.required:
-                parser.add_argument(
-                    arg.name, type=converter, nargs=nargs, choices=arg.choices, help=arg.help
-                )
+                parser.add_argument(arg.name, type=converter, nargs=nargs, choices=arg.choices, help=arg.help)
             elif arg.kind == "bool":
                 parser.add_argument(
                     _flag(arg),
@@ -193,9 +190,7 @@ def _configure(spec: Spec) -> Callable[[argparse.ArgumentParser], None]:
                     help=arg.help,
                 )
         if spec.effect in GUARDED:
-            parser.add_argument(
-                "--yes", action="store_true", help="required: this changes the account"
-            )
+            parser.add_argument("--yes", action="store_true", help="required: this changes the account")
             parser.add_argument(
                 "--dry-run",
                 action="store_true",
@@ -269,7 +264,12 @@ def build_command(spec: Spec) -> Command:
         kwargs = collect_kwargs(spec, args)
         if getattr(args, "dry_run", False):
             log.info("%s dry run method=%s", spec.cli_name, spec.method)
-            return {"dry_run": True, "method": spec.method, "effect": spec.effect, "arguments": to_plain(kwargs)}
+            return {
+                "dry_run": True,
+                "method": spec.method,
+                "effect": spec.effect,
+                "arguments": to_plain(kwargs),
+            }
         if spec.run is not None:
             return await spec.run(args, settings)
         return await execute(spec, kwargs, settings)

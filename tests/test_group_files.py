@@ -11,7 +11,7 @@ from __future__ import annotations
 import inspect
 import json
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -19,8 +19,7 @@ from telethon import TelegramClient, types
 from telethon.tl.custom.message import Message
 
 from telethon_cli.cli import EXIT_OK, EXIT_TELEGRAM, EXIT_USAGE, main
-from telethon_cli.commands import COMMANDS
-from telethon_cli.commands import group_files
+from telethon_cli.commands import COMMANDS, group_files
 from tests.conftest import RecordingClient
 
 COMMAND = {command.name: command for command in COMMANDS}
@@ -41,7 +40,7 @@ def real_message(**overrides) -> Message:
     fields = {
         "id": 333,
         "peer_id": types.PeerChat(222),
-        "date": datetime(2026, 12, 23, 9, 30, tzinfo=timezone.utc),
+        "date": datetime(2026, 12, 23, 9, 30, tzinfo=UTC),
         "message": "hello there",
         "out": True,
         "from_id": types.PeerUser(111),
@@ -109,10 +108,27 @@ def test_send_file_options_map_to_telethon_names(credentials, use_client, tmp_pa
     source = make_source(tmp_path)
     client = install(use_client, {"send_file": real_message()})
     argv = [
-        "send-file", CHAT, str(source), "--yes",
-        "--caption", "hi there", "--force-document", "--reply-to", "4", "--silent",
-        "--no-clear-draft", "--mime-type", "image/jpeg", "--schedule", "2026-12-30T09:00:00",
-        "--send-as", "@mychannel", "--ttl", "30", "--comment-to", "12",
+        "send-file",
+        CHAT,
+        str(source),
+        "--yes",
+        "--caption",
+        "hi there",
+        "--force-document",
+        "--reply-to",
+        "4",
+        "--silent",
+        "--no-clear-draft",
+        "--mime-type",
+        "image/jpeg",
+        "--schedule",
+        "2026-12-30T09:00:00",
+        "--send-as",
+        "@mychannel",
+        "--ttl",
+        "30",
+        "--comment-to",
+        "12",
     ]
     assert main(argv) == EXIT_OK
     assert client.method_calls("send_file")[0] == {

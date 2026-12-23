@@ -187,8 +187,12 @@ ACTION = Spec(
     effect="write",
     args=(
         Arg("entity", kind="entity", required=True, help=ENTITY_HELP),
-        Arg("action", required=True, choices=ACTION_CHOICES, help="what to show; cancel clears a pending one"),
-        Arg("seconds", kind="float", default=4.0, help="how long to show it (default: 4); ignored for cancel"),
+        Arg(
+            "action", required=True, choices=ACTION_CHOICES, help="what to show; cancel clears a pending one"
+        ),
+        Arg(
+            "seconds", kind="float", default=4.0, help="how long to show it (default: 4); ignored for cancel"
+        ),
     ),
     run=_run_action,
     notes=(
@@ -226,8 +230,7 @@ EDIT_ADMIN = Spec(
         ),
     ),
     notes=(
-        "rights left out are not granted, unless --is-admin is given: then they take its value "
-        "(supergroups)",
+        "rights left out are not granted, unless --is-admin is given: then they take its value (supergroups)",
     ),
 )
 
@@ -236,7 +239,12 @@ EDIT_PERMISSIONS = Spec(
     summary="Restrict or allow what a member, or every member, may do in a supergroup or channel. Needs --yes.",
     effect="write",
     args=(
-        Arg("entity", kind="entity", required=True, help="supergroup or channel: numeric ID, @username or 'me'"),
+        Arg(
+            "entity",
+            kind="entity",
+            required=True,
+            help="supergroup or channel: numeric ID, @username or 'me'",
+        ),
         Arg(
             "user",
             kind="entity",
@@ -308,9 +316,7 @@ ITER_ADMIN_LOG = Spec(
     effect="read",
     args=GET_ADMIN_LOG.args,
     run=_run_iter_admin_log,
-    notes=(
-        "same arguments and output as get-admin-log: the CLI collects the events into one JSON list",
-    ),
+    notes=("same arguments and output as get-admin-log: the CLI collects the events into one JSON list",),
 )
 
 PARTICIPANT_ARGS: tuple[Arg, ...] = (
@@ -348,14 +354,18 @@ GET_PERMISSIONS = Spec(
         Arg("user", kind="entity", help=USER_HELP),
     ),
     run=_run_get_permissions,
-    notes=(
-        "without --user the output is the chat's default rights, where true means restricted",
-    ),
+    notes=("without --user the output is the chat's default rights, where true means restricted",),
 )
 
 PHOTO_ARGS: tuple[Arg, ...] = (
     Arg("entity", kind="entity", required=True, help="user or chat: numeric ID, @username or 'me'"),
-    Arg("limit", kind="int", default=20, zero_is_all=True, help="how many photos, newest first; 0 means all (default: 20)"),
+    Arg(
+        "limit",
+        kind="int",
+        default=20,
+        zero_is_all=True,
+        help="how many photos, newest first; 0 means all (default: 20)",
+    ),
     Arg("offset", kind="int", help="how many of the newest photos to skip"),
     Arg("max_id", kind="int", help="highest photo ID to return"),
 )
@@ -379,13 +389,16 @@ GET_STATS = Spec(
     summary="Show statistics for a broadcast channel or megagroup.",
     effect="read",
     args=(
-        Arg("entity", kind="entity", required=True, help="broadcast channel or megagroup: numeric ID, @username or 'me'"),
+        Arg(
+            "entity",
+            kind="entity",
+            required=True,
+            help="broadcast channel or megagroup: numeric ID, @username or 'me'",
+        ),
         Arg("message", kind="int", help="statistics for this one message ID only"),
     ),
     run=_run_get_stats,
-    notes=(
-        "only works on a broadcast channel or megagroup. A megagroup needs at least 500 members",
-    ),
+    notes=("only works on a broadcast channel or megagroup. A megagroup needs at least 500 members",),
 )
 
 KICK_PARTICIPANT = Spec(
@@ -396,9 +409,7 @@ KICK_PARTICIPANT = Spec(
         Arg("entity", kind="entity", required=True, help=ENTITY_HELP),
         Arg("user", kind="entity", required=True, help=USER_HELP),
     ),
-    notes=(
-        "in a channel, kicking is a ban followed by an unban, so the user can join again",
-    ),
+    notes=("in a channel, kicking is a ban followed by an unban, so the user can join again",),
 )
 
 SPECS: tuple[Spec, ...] = (

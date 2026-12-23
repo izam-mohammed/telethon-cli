@@ -11,8 +11,7 @@ import pytest
 from telethon import events
 
 from telethon_cli.cli import EXIT_INTERRUPTED, EXIT_OK, EXIT_TELEGRAM, EXIT_USAGE, main
-from telethon_cli.commands import COMMANDS
-from telethon_cli.commands import group_events
+from telethon_cli.commands import COMMANDS, group_events
 from tests.conftest import RecordingClient, make_message
 
 COMMAND = {command.name: command for command in COMMANDS}
@@ -60,6 +59,7 @@ def log_text(tmp_path, command: str) -> str:
 
 # --- registration ---------------------------------------------------------
 
+
 @pytest.mark.parametrize("name", ["run-until-disconnected", "set-receive-updates"])
 def test_update_command_is_registered(name):
     assert name in COMMAND
@@ -71,6 +71,7 @@ def test_update_specs_have_the_planned_effects():
 
 
 # --- run-until-disconnected: registration and the loop -------------------
+
 
 def test_listener_registers_one_new_message_handler_and_removes_it_on_exit(credentials, use_client, capsys):
     fake = use_client(ListenerClient())
@@ -96,9 +97,7 @@ def test_catch_up_runs_after_the_handler_is_registered_and_before_listening(cred
     fake = use_client(ListenerClient())
     assert main(["run-until-disconnected", "--catch-up"]) == EXIT_OK
     order = [
-        name
-        for name, _ in fake.calls
-        if name in ("add_event_handler", "catch_up", "run_until_disconnected")
+        name for name, _ in fake.calls if name in ("add_event_handler", "catch_up", "run_until_disconnected")
     ]
     assert order == ["add_event_handler", "catch_up", "run_until_disconnected"]
 
@@ -145,6 +144,7 @@ def test_ctrl_c_exits_130_and_the_handler_is_still_removed(credentials, use_clie
 
 
 # --- run-until-disconnected: output ---------------------------------------
+
 
 def test_each_new_message_is_one_json_line_in_the_message_dict_shape(credentials, use_client, capsys):
     message = make_message(id=7, chat_id=222, sender_id=111, out=False, raw_text="hi there")
@@ -201,6 +201,7 @@ def test_read_listener_takes_no_dry_run_and_no_yes(credentials, use_client):
 
 # --- set-receive-updates --------------------------------------------------
 
+
 def test_set_receive_updates_without_yes_is_refused_before_connecting(credentials, use_client, capsys):
     fake = use_client(RecordingClient())
     assert main(["set-receive-updates", "--no-receive-updates"]) == EXIT_USAGE
@@ -208,7 +209,9 @@ def test_set_receive_updates_without_yes_is_refused_before_connecting(credential
     assert fake.calls == []
 
 
-def test_set_receive_updates_dry_run_prints_the_plan_and_creates_no_client(credentials, forbid_client, capsys):
+def test_set_receive_updates_dry_run_prints_the_plan_and_creates_no_client(
+    credentials, forbid_client, capsys
+):
     assert main(["set-receive-updates", "--no-receive-updates", "--dry-run"]) == EXIT_OK
     assert json.loads(capsys.readouterr().out) == {
         "dry_run": True,
