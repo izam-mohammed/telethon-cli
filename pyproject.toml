@@ -1,14 +1,30 @@
 [project]
 name = "telethon-cli"
-version = "0.1.0"
+version = "1.0.0"
 description = "Command-line interface over Telethon's TelegramClient methods, for your own Telegram account."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
+keywords = ["telegram", "telethon", "cli", "mtproto", "automation"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Communications :: Chat",
+]
 requires-python = ">=3.13"
 dependencies = [
     "telethon>=1.46,<2",
 ]
+
+[project.urls]
+Homepage = "https://github.com/izam-mohammed/telethon-cli"
+Repository = "https://github.com/izam-mohammed/telethon-cli"
+Issues = "https://github.com/izam-mohammed/telethon-cli/issues"
+Changelog = "https://github.com/izam-mohammed/telethon-cli/blob/main/CHANGELOG.md"
 
 [project.scripts]
 tg = "telethon_cli.cli:main"
