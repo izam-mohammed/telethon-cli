@@ -13,6 +13,7 @@ account. Results print as JSON on stdout, so scripts and Claude can read them.
 
 - [docs/COMMANDS.md](docs/COMMANDS.md): every command, the Telethon method behind it, its effect and its arguments.
 - [docs/command-plan.html](docs/command-plan.html): the same plan as a visual page.
+- [CHANGELOG.md](CHANGELOG.md): what changed in each release. The current release is 1.0.0.
 
 Only Telethon is a runtime dependency. The standard library does the rest.
 
