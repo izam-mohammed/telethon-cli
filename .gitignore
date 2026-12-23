@@ -1,7 +1,20 @@
-# Secrets — never commit these
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Local secrets and login state. Never commit these.
 .env
 .env.*
 !.env.example
+*.session
+*.session-journal
 *.pem
 *.key
 *.p12
@@ -9,19 +22,19 @@
 credentials.json
 service-account*.json
 
-# Python
-__pycache__/
-*.py[cod]
-.venv/
-venv/
+# Run logs
+logs/
+
+# Reference copy of Telethon for reading only. Not part of the package.
+reference/
+
+# Test and coverage output
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
 .pytest_cache/
 .ruff_cache/
-
-# Node
-node_modules/
-.next/
-dist/
-build/
 
 # OS / editor
 .DS_Store

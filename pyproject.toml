@@ -1,0 +1,33 @@
+[project]
+name = "telethon-cli"
+version = "0.1.0"
+description = "Command-line interface over Telethon's TelegramClient methods, for your own Telegram account."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "telethon>=1.46,<2",
+]
+
+[project.scripts]
+tg = "telethon_cli.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.5,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov=telethon_cli --cov-report=term-missing"
+
+[tool.coverage.run]
+source = ["telethon_cli"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
