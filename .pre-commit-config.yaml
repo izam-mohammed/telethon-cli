@@ -1,4 +1,4 @@
-# Security baseline — see github.com/izam-mohammed/repo-template
+# Security baseline, see github.com/izam-mohammed/repo-template
 repos:
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.1

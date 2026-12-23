@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-labelledby="t d">
+  <title id="t">telethon-cli</title>
+  <desc id="d">Three speech bubbles hung out to dry on a washing line, a dry run for your Telegram messages. Nothing comes down without --yes.</desc>
+
+  <rect width="1200" height="400" rx="24" fill="#f7f8fa"/>
+
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">
+    <!-- left: the pitch -->
+    <text x="64" y="92" font-size="17" fill="#5f6b7d">$ tg send-message me "hi" --dry-run</text>
+    <text x="62" y="168" font-size="66" font-weight="700" fill="#0f172a">telethon-cli</text>
+    <text x="64" y="214" font-size="21" fill="#334155">your telegram, from a terminal</text>
+    <text x="64" y="248" font-size="21" fill="#334155">any message can be hung out to dry first</text>
+    <text x="64" y="282" font-size="21" fill="#475569">nothing comes off the line without --yes</text>
+
+    <g font-size="15">
+      <rect x="64" y="306" width="133" height="34" rx="17" fill="#ffffff" stroke="#cbd5e1"/>
+      <text x="130.5" y="328" text-anchor="middle" fill="#334155">reads chats</text>
+      <rect x="209" y="306" width="169" height="34" rx="17" fill="#ffffff" stroke="#cbd5e1"/>
+      <text x="293.5" y="328" text-anchor="middle" fill="#334155">dries each send</text>
+      <rect x="390" y="306" width="169" height="34" rx="17" fill="#ffffff" stroke="#cbd5e1"/>
+      <text x="474.5" y="328" text-anchor="middle" fill="#334155">waits for --yes</text>
+    </g>
+
+    <!-- right: the washing line between two posts -->
+    <rect x="624" y="104" width="10" height="236" rx="3" fill="#94a3b8"/>
+    <rect x="1116" y="104" width="10" height="236" rx="3" fill="#94a3b8"/>
+    <rect x="600" y="340" width="544" height="3" rx="1.5" fill="#cbd5e1"/>
+    <path d="M629 120 Q875 178 1121 120" fill="none" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>
+
+    <!-- three messages, pegged out to dry -->
+    <path d="M718 144 V172 M875 156 V172 M1032 144 V172" fill="none" stroke="#64748b" stroke-width="2"/>
+    <rect x="713" y="130" width="10" height="14" rx="2" fill="#94a3b8"/>
+    <rect x="870" y="142" width="10" height="14" rx="2" fill="#94a3b8"/>
+    <rect x="1027" y="130" width="10" height="14" rx="2" fill="#94a3b8"/>
+
+    <rect x="650" y="172" width="136" height="58" rx="12" fill="#2aabee"/>
+    <path d="M674 230 L684 244 L698 230 Z" fill="#2aabee"/>
+    <text x="718" y="206" font-size="15" text-anchor="middle" fill="#04131f">running late</text>
+
+    <rect x="807" y="172" width="136" height="58" rx="12" fill="#2aabee"/>
+    <path d="M831 230 L841 244 L855 230 Z" fill="#2aabee"/>
+    <text x="875" y="206" font-size="15" text-anchor="middle" fill="#04131f">see you at 7</text>
+
+    <rect x="964" y="172" width="136" height="58" rx="12" fill="#2aabee"/>
+    <path d="M988 230 L998 244 L1012 230 Z" fill="#2aabee"/>
+    <text x="1032" y="206" font-size="15" text-anchor="middle" fill="#04131f">on my way</text>
+
+    <!-- the aside, under the line -->
+    <g font-size="14" text-anchor="middle" fill="#5f6b7d">
+      <text x="875" y="282">the one on the right has been up since march</text>
+      <text x="875" y="302">nobody knows what it said</text>
+    </g>
+  </g>
+</svg>

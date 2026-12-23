@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telethon CLI command plan</title>
+<meta name="claude:search" content="Design and command plan for a small command-line tool that wraps Telethon, the Python library for Telegram's user API. Shows the architecture, one run from start to exit, the five implemented commands with their code, and a generated table of every planned TelegramClient method. Reads like a technical reference with diagrams and tables.">
+<style>
+:root {
+  --bg: #f7f6f2; --surface: #ffffff; --ink: #1c1f24; --ink-2: #545b67; --rule: #dedbd2;
+  --accent: #2f6690; --accent-soft: #dce8f2; --muted: #a9b1bb; --code-bg: #efede7;
+  --good: #2e7d4f; --warn: #8a5a00;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14161a; --surface: #1c1f25; --ink: #eceef2; --ink-2: #a7aebb; --rule: #2d323b;
+    --accent: #8fbce0; --accent-soft: #223244; --muted: #5f6977; --code-bg: #22252c;
+    --good: #7fcf9c; --warn: #e6b964;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14161a; --surface: #1c1f25; --ink: #eceef2; --ink-2: #a7aebb; --rule: #2d323b;
+  --accent: #8fbce0; --accent-soft: #223244; --muted: #5f6977; --code-bg: #22252c;
+  --good: #7fcf9c; --warn: #e6b964;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.55 ui-sans-serif, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+main { max-width: 1080px; margin: 0 auto; padding: 40px 20px 64px; }
+h1 { font-size: 2rem; margin: 0 0 6px; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: 1.3rem; margin: 48px 0 12px; padding-top: 16px; border-top: 1px solid var(--rule); text-wrap: balance; }
+h3 { font-size: 1.05rem; margin: 0 0 6px; }
+p { max-width: 68ch; margin: 0 0 12px; }
+.lede { color: var(--ink-2); font-size: 1.05rem; }
+.meta { color: var(--ink-2); font-size: 0.9rem; margin-bottom: 24px; }
+code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.88em; }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; margin: 0 0 12px; line-height: 1.45; }
+pre code { background: none; padding: 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 20px 0 8px; }
+.tile { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
+.tile .num { font-size: 2rem; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.tile .lbl { color: var(--ink-2); font-size: 0.9rem; }
+.figure { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 16px; margin: 16px 0; }
+.figure svg { display: block; width: 100%; height: auto; max-width: 960px; margin: 0 auto; }
+figcaption { color: var(--ink-2); font-size: 0.9rem; margin-top: 10px; }
+.box { fill: var(--surface); stroke: var(--accent); stroke-width: 1.5; }
+.box-aux { stroke: var(--ink-2); stroke-dasharray: 4 3; }
+.node-title { fill: var(--ink); font-size: 14px; font-weight: 650; }
+.node-sub { fill: var(--ink-2); font-size: 11.5px; }
+.edge { stroke: var(--ink-2); stroke-width: 1.5; fill: none; }
+.arrowhead { fill: var(--ink-2); }
+.seg-impl { fill: var(--accent); }
+.seg-plan { fill: var(--muted); }
+.row-label { fill: var(--ink); font-size: 13px; }
+.value { fill: var(--ink); font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.legend { fill: var(--ink-2); font-size: 12.5px; }
+.steps { list-style: none; padding: 0; margin: 12px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; counter-reset: step; }
+.steps li { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 12px 14px; counter-increment: step; }
+.steps li::before { content: counter(step); display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 650; font-size: 0.85rem; margin-bottom: 6px; }
+.steps b { display: block; }
+.steps span { color: var(--ink-2); font-size: 0.92rem; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px; }
+.card .usage-line { color: var(--ink-2); font-size: 0.92rem; margin-bottom: 8px; }
+.card .call { font-size: 0.92rem; margin: 0 0 8px; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { color: var(--ink-2); font-weight: 600; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
+td.usage { color: var(--ink-2); font-family: ui-monospace, Menlo, monospace; font-size: 0.82em; }
+td.says { color: var(--ink-2); }
+.table-wrap { overflow-x: auto; }
+details { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; margin: 10px 0; }
+details summary { cursor: pointer; padding: 12px 16px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+details[open] summary { border-bottom: 1px solid var(--rule); }
+details .table-wrap { padding: 0 12px 12px; }
+.count { color: var(--ink-2); font-variant-numeric: tabular-nums; font-weight: 500; }
+.pill { display: inline-block; font-size: 0.78rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--rule); color: var(--ink-2); }
+.pill-impl { color: var(--good); border-color: var(--good); }
+.pill-plan { color: var(--ink-2); }
+.notice { border-left: 3px solid var(--warn); background: var(--surface); padding: 10px 14px; border-radius: 6px; margin: 12px 0; }
+ul.plain { padding-left: 20px; margin: 8px 0; }
+ul.plain li { margin: 4px 0; }
+@media (max-width: 560px) { main { padding: 24px 14px 48px; } h1 { font-size: 1.6rem; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Telethon CLI command plan</h1>
+<p class="lede">A <code>tg</code> command for your own Telegram account. Each public method on Telethon's <code>TelegramClient</code> gets one command. Forty-three are built and tested. The other nineteen are not applicable as one-shot commands, and each one has its reason.</p>
+<p class="meta">Telethon 1.46.0. Generated 23/12/2026 from the installed library, so the table matches it.</p>
+
+<div class="tiles"><div class="tile"><div class="num">62</div><div class="lbl">public TelegramClient methods</div></div><div class="tile"><div class="num">43</div><div class="lbl">implemented now</div></div><div class="tile"><div class="num">19</div><div class="lbl">not applicable, with reasons</div></div><div class="tile"><div class="num">17</div><div class="lbl">change the account (need --yes)</div></div></div>
+
+<h2>How it fits together</h2>
+<p>Every command runs the same path. The CLI never prompts for a login except in <code>start</code>, and it never talks to Telegram directly: it only calls Telethon.</p>
+<div class="figure">
+<svg viewBox="0 0 960 300" role="img" aria-label="Architecture: you or Claude run tg, which calls a command module, which opens a connected client, which calls Telethon, which talks to Telegram. The .env file feeds the command module, and the session file is held by Telethon.">
+<defs>
+<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0 0 L10 5 L0 10 z" class="arrowhead"/></marker>
+</defs>
+<rect x="12" y="60" width="136" height="66" rx="6" class="box"/>
+<text x="80.0" y="88" text-anchor="middle" class="node-title">You or Claude</text>
+<text x="80.0" y="108" text-anchor="middle" class="node-sub">run one command</text>
+<rect x="172" y="60" width="136" height="66" rx="6" class="box"/>
+<text x="240.0" y="88" text-anchor="middle" class="node-title">tg</text>
+<text x="240.0" y="108" text-anchor="middle" class="node-sub">parse args, exit codes</text>
+<rect x="332" y="60" width="136" height="66" rx="6" class="box"/>
+<text x="400.0" y="88" text-anchor="middle" class="node-title">commands/</text>
+<text x="400.0" y="108" text-anchor="middle" class="node-sub">one module per group</text>
+<rect x="492" y="60" width="136" height="66" rx="6" class="box"/>
+<text x="560.0" y="88" text-anchor="middle" class="node-title">open_client</text>
+<text x="560.0" y="108" text-anchor="middle" class="node-sub">connect, check login</text>
+<rect x="652" y="60" width="136" height="66" rx="6" class="box"/>
+<text x="720.0" y="88" text-anchor="middle" class="node-title">Telethon</text>
+<text x="720.0" y="108" text-anchor="middle" class="node-sub">TelegramClient method</text>
+<rect x="812" y="60" width="136" height="66" rx="6" class="box"/>
+<text x="880.0" y="88" text-anchor="middle" class="node-title">Telegram</text>
+<text x="880.0" y="108" text-anchor="middle" class="node-sub">servers, encrypted MTProto</text>
+<line x1="151" y1="93.0" x2="169" y2="93.0" class="edge" marker-end="url(#arr)"/>
+<line x1="311" y1="93.0" x2="329" y2="93.0" class="edge" marker-end="url(#arr)"/>
+<line x1="471" y1="93.0" x2="489" y2="93.0" class="edge" marker-end="url(#arr)"/>
+<line x1="631" y1="93.0" x2="649" y2="93.0" class="edge" marker-end="url(#arr)"/>
+<line x1="791" y1="93.0" x2="809" y2="93.0" class="edge" marker-end="url(#arr)"/>
+<rect x="332" y="200" width="136" height="56" rx="6" class="box box-aux"/>
+<text x="400" y="223" text-anchor="middle" class="node-title">.env file</text>
+<text x="400" y="242" text-anchor="middle" class="node-sub">TG_API_ID, TG_API_HASH</text>
+<line x1="400" y1="199" x2="400" y2="129" class="edge" marker-end="url(#arr)"/>
+<rect x="172" y="200" width="136" height="56" rx="6" class="box box-aux"/>
+<text x="240" y="223" text-anchor="middle" class="node-title">stdout, stderr</text>
+<text x="240" y="242" text-anchor="middle" class="node-sub">JSON, logs, one file a run</text>
+<line x1="240" y1="129" x2="240" y2="199" class="edge" marker-end="url(#arr)"/>
+<rect x="652" y="200" width="136" height="56" rx="6" class="box box-aux"/>
+<text x="720" y="223" text-anchor="middle" class="node-title">session file</text>
+<text x="720" y="242" text-anchor="middle" class="node-sub">owner-only, 0600</text>
+<line x1="720" y1="129" x2="720" y2="199" class="edge" marker-end="url(#arr)"/>
+</svg>
+<figcaption>Figure 1. You or Claude run <code>tg</code>. It loads settings, opens one connected client, makes one Telethon call and prints JSON. The session file stays owner-only.</figcaption>
+</div>
+
+<h2>One run, start to exit</h2>
+<ol class="steps"><li><b>Parse arguments</b><span>argparse. <code>\1</code> lists every command.</span></li><li><b>Load settings</b><span><code>\1</code>, then environment variables. A missing value stops here (exit 2).</span></li><li><b>Guard check</b><span>Write and destructive commands need <code>\1</code>. <code>\1</code> stops here.</span></li><li><b>Open the client</b><span>Connect and check the session. Only <code>\1</code> may prompt for login.</span></li><li><b>One Telethon call</b><span>A single awaited method on <code>\1</code>.</span></li><li><b>Shape the result</b><span>Documented fields only. The phone number is never printed.</span></li><li><b>Print and log</b><span>JSON on stdout. Logs on stderr and in a file for the run.</span></li><li><b>Exit</b><span>0 success, 1 Telegram error, 2 usage or login, 3 flood wait, 130 Ctrl-C.</span></li></ol>
+<table style="margin-top:8px"><thead><tr><th>Situation</th><th>Exit</th><th>What the user sees</th></tr></thead><tbody>
+<tr><td>Missing or malformed <code>TG_API_ID</code> or <code>TG_API_HASH</code></td><td>2</td><td>Names the variable and points to <code>.env.example</code></td></tr>
+<tr><td>Session not logged in (any command except start)</td><td>2</td><td>Tells you to run <code>tg start</code> in a terminal</td></tr>
+<tr><td><code>send-message</code> without <code>--yes</code></td><td>2</td><td>Says it cannot be undone and asks for <code>--yes</code></td></tr>
+<tr><td>Telegram flood wait</td><td>3</td><td>The seconds to wait. No retry.</td></tr>
+<tr><td>Other Telegram error</td><td>1</td><td>The error class and message</td></tr>
+</tbody></table>
+
+<h2>Where the work is: methods per group</h2>
+<p>Each bar is one group of Telethon methods. The darker part is built; the lighter part is planned.</p>
+<div class="figure">
+<svg viewBox="0 0 760 362" role="img" aria-label="Methods per group: planned and implemented, by group. Totals are shown at the end of each bar.">
+<rect x="0" y="6" width="12" height="12" rx="2" class="seg-impl"/>
+<text x="18" y="16" class="legend">implemented</text>
+<rect x="120" y="6" width="12" height="12" rx="2" class="seg-plan"/>
+<text x="138" y="16" class="legend">planned</text>
+<text x="0" y="61" class="row-label">Login and connection</text>
+<g><title>Login and connection: 5 implemented</title><rect x="230" y="46" width="189" height="18" rx="3" class="seg-impl"/></g>
+<g><title>Login and connection: 7 planned</title><rect x="421" y="46" width="265" height="18" rx="3" class="seg-plan"/></g>
+<text x="694" y="60" class="value">12</text>
+<text x="0" y="95" class="row-label">Chats, members and admin</text>
+<g><title>Chats, members and admin: 12 implemented</title><rect x="230" y="80" width="455" height="18" rx="3" class="seg-impl"/></g>
+<text x="693" y="94" class="value">12</text>
+<text x="0" y="129" class="row-label">Messages</text>
+<g><title>Messages: 9 implemented</title><rect x="230" y="114" width="341" height="18" rx="3" class="seg-impl"/></g>
+<text x="579" y="128" class="value">9</text>
+<text x="0" y="163" class="row-label">Chat list (dialogs)</text>
+<g><title>Chat list (dialogs): 6 implemented</title><rect x="230" y="148" width="227" height="18" rx="3" class="seg-impl"/></g>
+<g><title>Chat list (dialogs): 1 planned</title><rect x="459" y="148" width="37" height="18" rx="3" class="seg-plan"/></g>
+<text x="504" y="162" class="value">7</text>
+<text x="0" y="197" class="row-label">Updates and event handlers</text>
+<g><title>Updates and event handlers: 2 implemented</title><rect x="230" y="182" width="75" height="18" rx="3" class="seg-impl"/></g>
+<g><title>Updates and event handlers: 5 planned</title><rect x="307" y="182" width="189" height="18" rx="3" class="seg-plan"/></g>
+<text x="504" y="196" class="value">7</text>
+<text x="0" y="231" class="row-label">Files and media</text>
+<g><title>Files and media: 3 implemented</title><rect x="230" y="216" width="113" height="18" rx="3" class="seg-impl"/></g>
+<g><title>Files and media: 3 planned</title><rect x="345" y="216" width="113" height="18" rx="3" class="seg-plan"/></g>
+<text x="466" y="230" class="value">6</text>
+<text x="0" y="265" class="row-label">Users and entities</text>
+<g><title>Users and entities: 5 implemented</title><rect x="230" y="250" width="189" height="18" rx="3" class="seg-impl"/></g>
+<text x="427" y="264" class="value">5</text>
+<text x="0" y="299" class="row-label">Bots, inline queries and buttons</text>
+<g><title>Bots, inline queries and buttons: 1 implemented</title><rect x="230" y="284" width="37" height="18" rx="3" class="seg-impl"/></g>
+<g><title>Bots, inline queries and buttons: 1 planned</title><rect x="269" y="284" width="37" height="18" rx="3" class="seg-plan"/></g>
+<text x="314" y="298" class="value">2</text>
+<text x="0" y="333" class="row-label">Account sessions (takeout)</text>
+<g><title>Account sessions (takeout): 2 planned</title><rect x="230" y="318" width="75" height="18" rx="3" class="seg-plan"/></g>
+<text x="313" y="332" class="value">2</text>
+</svg>
+<figcaption>Figure 2. Methods per group, from the installed Telethon. Hover a bar segment for its count. The full table is below, so the chart has a text equivalent.</figcaption>
+</div>
+
+<h2>The first five commands</h2>
+<p>These are the functions a command runs. Each one is a few lines: the logic lives in <code>client.py</code>, <code>output.py</code> and <code>cli.py</code>, and is the same for every command.</p>
+<div class="cards"><article class="card"><h3>tg start</h3><div class="usage-line"><code>tg start</code></div><p class="call">Telethon: <code>client.connect()</code>, <code>is_user_authorized()</code>, then <code>client.start()</code> if not logged in</p><pre><code>async def _start(_args, settings):
+    async with open_client(settings, interactive=True) as client:
+        me = await client.get_me()
+    return user_dict(me)</code></pre><p class="call"><b>Output:</b> <code>{ &quot;id&quot;: 111, &quot;username&quot;: &quot;...&quot;, &quot;first_name&quot;: &quot;...&quot;, &quot;last_name&quot;: &quot;...&quot;, &quot;is_bot&quot;: false }</code></p><p class="call">Asks for the phone, code and 2FA password in a terminal. Without a terminal it stops with an error.</p></article><article class="card"><h3>tg get-me</h3><div class="usage-line"><code>tg get-me</code></div><p class="call">Telethon: <code>client.get_me()</code></p><pre><code>async def _get_me(_args, settings):
+    async with open_client(settings) as client:
+        me = await client.get_me()
+    if me is None:  # Telethon returns None when not logged in
+        raise NotLoggedIn(...)
+    return user_dict(me)</code></pre><p class="call"><b>Output:</b> <code>same fields as start</code></p><p class="call">Never prompts. Not logged in is exit 2, with the next step in the message.</p></article><article class="card"><h3>tg get-dialogs</h3><div class="usage-line"><code>tg get-dialogs [--limit N]</code></div><p class="call">Telethon: <code>client.get_dialogs(limit=N)</code>; <code>--limit 0</code> means all</p><pre><code>async def _get_dialogs(args, settings):
+    limit = limit_or_all(args.limit)   # 0 -&gt; None, negative -&gt; error
+    async with open_client(settings) as client:
+        dialogs = await client.get_dialogs(limit=limit)
+    return [dialog_dict(d) for d in dialogs]</code></pre><p class="call"><b>Output:</b> <code>[ { &quot;id&quot;: 222, &quot;name&quot;: &quot;...&quot;, &quot;kind&quot;: &quot;group&quot;, &quot;unread_count&quot;: 3, &quot;pinned&quot;: false, &quot;archived&quot;: false } ]</code></p><p class="call">kind is user, group, channel or unknown.</p></article><article class="card"><h3>tg get-messages</h3><div class="usage-line"><code>tg get-messages &lt;chat&gt; [--limit N]</code></div><p class="call">Telethon: <code>client.get_messages(entity, limit=N)</code>, newest first</p><pre><code>async def _get_messages(args, settings):
+    limit = limit_or_all(args.limit)
+    async with open_client(settings) as client:
+        messages = await client.get_messages(to_entity(args.chat), limit=limit)
+    return [message_dict(m) for m in messages]</code></pre><p class="call"><b>Output:</b> <code>[ { &quot;id&quot;: 333, &quot;chat_id&quot;: 222, &quot;sender_id&quot;: 111, &quot;date&quot;: &quot;2026-12-23T09:30:00+00:00&quot;, &quot;outgoing&quot;: true, &quot;text&quot;: &quot;...&quot; } ]</code></p><p class="call">text is raw_text, the exact characters. to_entity turns 123 into an int and passes @name through.</p></article><article class="card"><h3>tg send-message</h3><div class="usage-line"><code>tg send-message &lt;chat&gt; &lt;text&gt; --yes</code></div><p class="call">Telethon: <code>client.send_message(entity, text)</code>, plain text</p><pre><code>async def _send_message(args, settings):
+    if args.dry_run:
+        return {&quot;dry_run&quot;: True, &quot;chat&quot;: args.chat, &quot;text_len&quot;: len(args.text)}
+    if not args.yes:
+        raise GuardError(&quot;... Re-run with --yes to send.&quot;)
+    async with open_client(settings) as client:
+        sent = await client.send_message(to_entity(args.chat), args.text)
+    return message_dict(sent)</code></pre><p class="call"><b>Output:</b> <code>the sent message, in the same shape as get-messages</code></p><p class="call">The guard runs before any connection. The log records the length of the text, never the text.</p></article></div>
+
+<h2>Safety rules built in</h2>
+<ul class="plain">
+<li><b>Write needs --yes.</b> <code>send-message</code> refuses to run without it, before any connection. <code>--dry-run</code> prints the plan and touches nothing.</li>
+<li><b>No surprise login.</b> Only <code>start</code> can prompt. Other commands fail fast, so a script or Claude cannot hang on input.</li>
+<li><b>No retry on flood waits.</b> Exit 3 tells the caller to wait. Looping on a flood wait is how accounts get restricted.</li>
+<li><b>Own credentials only.</b> <code>TG_API_ID</code> and <code>TG_API_HASH</code> come from your own app at my.telegram.org. Secrets are read from <code>.env</code> or the environment, never from flags, and are masked in logs.</li>
+<li><b>Logs hold no message text.</b> A run's log records the length of the text, never the text. The session file is owner-only (0600).</li>
+</ul>
+<div class="notice">Telegram's API terms are not fully checked here. Clause 1.5 limits using Telegram data for AI training. Read the full text before sending chat content through Claude on a large scale.</div>
+
+<h2>Every planned and built command</h2>
+<p>Generated from Telethon's signatures. <b>Effect</b> says what the command changes: read, local, login, write or destructive. Usage shows the required positional arguments and how many optional ones Telethon accepts.</p>
+<details><summary><span>Login and connection</span><span class="count">12</span></summary><div class="table-wrap"><table><thead><tr><th>Command</th><th>Telethon method</th><th>Effect</th><th>Usage</th><th>Status</th><th>What Telethon says</th></tr></thead><tbody><tr><td>not a command</td><td><code>connect</code></td><td>-</td><td class="usage">-</td><td><span class="pill pill-plan">not applicable</span></td><td class="says">Every command connects and disconnects by itself.</td></tr><tr><td>not a command</td><td><code>disconnect</code></td><td>-</td><td class="usage">-</td><td><span class="pill pill-plan">not applicable</span></td><td class="says">Every command disconnects by itself.</td></tr><tr><td><code>tg edit-2fa</code></td><td><code>edit_2fa</code></td><td>write</td><td class="usage">[+5 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Changes the 2FA settings of the logged in user.</td></tr><tr><td>not a command</td><td><code>is_connected</code></td><td>-</td><td class="usage">-</td><td><span class="pill pill-plan">not applicable</span></td><td class="says">Always False once a command has finished. Use `is-user-authorized` to check the session.</td></tr><tr><td><code>tg is-user-authorized</code></td><td><code>is_user_authorized</code></td><td>read</td><td class="usage">no arguments</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Returns True if the user is authorized (logged in).</td></tr><tr><td><code>tg log-out</code></td><td><code>log_out</code></td><td>destructive</td><td class="usage">no arguments</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Logs out Telegram and deletes the current *.session file.</td></tr><tr><td><code>tg qr-login</code></td><td><code>qr_login</code></td><td>login</td><td class="usage">[+1 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Initiates the QR login procedure.</td></tr><tr><td>not a command</td><td><code>send_code_request</code></td><td>-</td><td class="usage">-</td><td><span class="pill pill-plan">not applicable</span></td><td class="says">Same as sign_in: it only makes sense as the first half of a login that cannot be split across runs. Use `start`.</td></tr><tr><td>not a command</td><td><code>set_proxy</code></td><td>-</td><td class="usage">-</td><td><span class="pill pill-plan">not applicable</span></td><td class="says">Changes the proxy of a running client, and a one-shot run starts from settings. A future TG_PROXY setting would do the same job.</td></tr><tr><td>not a command</td><td><code>sign_in</code></td><td>-</td><td class="usage">-</td><td><span class="pill pill-plan">not applicable</span></td><td class="says">`start` already does the whole phone, code and 2FA login in one run. Telethon keeps the code hash in memory, so the two steps cannot be split across runs.</td></tr><tr><td>not a command</td><td><code>sign_up</code></td><td>-</td><td class="usage">-</td><td><span class="pill pill-plan">not applicable</span></td><td class="says">Telethon refuses it: the method raises ValueError. Use `start` to log in.</td></tr><tr><td><code>tg start</code></td><td><code>start</code></td><td>login</td><td class="usage">[+8 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Starts the client (connects and logs in if necessary).</td></tr></tbody></table></div></details><details><summary><span>Users and entities</span><span class="count">5</span></summary><div class="table-wrap"><table><thead><tr><th>Command</th><th>Telethon method</th><th>Effect</th><th>Usage</th><th>Status</th><th>What Telethon says</th></tr></thead><tbody><tr><td><code>tg get-entity</code></td><td><code>get_entity</code></td><td>read</td><td class="usage">&lt;entity&gt;</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Turns the given entity into a valid Telegram User, Chat or Channel. You can also pass a list or iterable of entities, and they will be efficiently fetched from the network.</td></tr><tr><td><code>tg get-input-entity</code></td><td><code>get_input_entity</code></td><td>read</td><td class="usage">&lt;peer&gt;</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Turns the given entity into its input entity version.</td></tr><tr><td><code>tg get-me</code></td><td><code>get_me</code></td><td>read</td><td class="usage">[+1 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Gets &quot;me&quot;, the current User who is logged in.</td></tr><tr><td><code>tg get-peer-id</code></td><td><code>get_peer_id</code></td><td>read</td><td class="usage">&lt;peer&gt; [+1 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Gets the ID for the given entity.</td></tr><tr><td><code>tg is-bot</code></td><td><code>is_bot</code></td><td>read</td><td class="usage">no arguments</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Return True if the signed-in user is a bot, False otherwise.</td></tr></tbody></table></div></details><details><summary><span>Chat list (dialogs)</span><span class="count">7</span></summary><div class="table-wrap"><table><thead><tr><th>Command</th><th>Telethon method</th><th>Effect</th><th>Usage</th><th>Status</th><th>What Telethon says</th></tr></thead><tbody><tr><td>not a command</td><td><code>conversation</code></td><td>-</td><td class="usage">-</td><td><span class="pill pill-plan">not applicable</span></td><td class="says">An interactive Python context for back-and-forth scripts. It has no one-shot command form.</td></tr><tr><td><code>tg delete-dialog</code></td><td><code>delete_dialog</code></td><td>destructive</td><td class="usage">&lt;entity&gt; [+1 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Deletes a dialog (leaves a chat or channel).</td></tr><tr><td><code>tg edit-folder</code></td><td><code>edit_folder</code></td><td>write</td><td class="usage">[+3 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Edits the folder used by one or more dialogs to archive them.</td></tr><tr><td><code>tg get-dialogs</code></td><td><code>get_dialogs</code></td><td>read</td><td class="usage">[+8 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Same as iter_dialogs(), but returns a TotalList instead.</td></tr><tr><td><code>tg get-drafts</code></td><td><code>get_drafts</code></td><td>read</td><td class="usage">[+1 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Same as iter_drafts(), but returns a list instead.</td></tr><tr><td><code>tg iter-dialogs</code></td><td><code>iter_dialogs</code></td><td>read</td><td class="usage">[+8 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Iterator over the dialogs (open conversations/subscribed channels).</td></tr><tr><td><code>tg iter-drafts</code></td><td><code>iter_drafts</code></td><td>read</td><td class="usage">[+1 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Iterator over draft messages.</td></tr></tbody></table></div></details><details><summary><span>Messages</span><span class="count">9</span></summary><div class="table-wrap"><table><thead><tr><th>Command</th><th>Telethon method</th><th>Effect</th><th>Usage</th><th>Status</th><th>What Telethon says</th></tr></thead><tbody><tr><td><code>tg delete-messages</code></td><td><code>delete_messages</code></td><td>destructive</td><td class="usage">&lt;entity&gt; &lt;message_ids&gt; [+1 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Deletes the given messages, optionally &quot;for everyone&quot;.</td></tr><tr><td><code>tg edit-message</code></td><td><code>edit_message</code></td><td>write</td><td class="usage">&lt;entity&gt; [+12 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Edits the given message to change its text or media.</td></tr><tr><td><code>tg forward-messages</code></td><td><code>forward_messages</code></td><td>write</td><td class="usage">&lt;entity&gt; &lt;messages&gt; [+19 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Forwards the given messages to the specified entity.</td></tr><tr><td><code>tg get-messages</code></td><td><code>get_messages</code></td><td>read</td><td class="usage">&lt;entity&gt; [+14 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Same as iter_messages(), but returns a TotalList instead.</td></tr><tr><td><code>tg iter-messages</code></td><td><code>iter_messages</code></td><td>read</td><td class="usage">&lt;entity&gt; [+14 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Iterator over the messages for the given chat.</td></tr><tr><td><code>tg pin-message</code></td><td><code>pin_message</code></td><td>write</td><td class="usage">&lt;entity&gt; &lt;message&gt; [+2 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Pins a message in a chat.</td></tr><tr><td><code>tg send-message</code></td><td><code>send_message</code></td><td>write</td><td class="usage">&lt;entity&gt; [+27 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Sends a message to the specified user, chat or channel.</td></tr><tr><td><code>tg send-read-acknowledge</code></td><td><code>send_read_acknowledge</code></td><td>write</td><td class="usage">&lt;entity&gt; [+4 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Marks messages as read and optionally clears mentions.</td></tr><tr><td><code>tg unpin-message</code></td><td><code>unpin_message</code></td><td>write</td><td class="usage">&lt;entity&gt; [+2 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Unpins a message in a chat.</td></tr></tbody></table></div></details><details><summary><span>Files and media</span><span class="count">6</span></summary><div class="table-wrap"><table><thead><tr><th>Command</th><th>Telethon method</th><th>Effect</th><th>Usage</th><th>Status</th><th>What Telethon says</th></tr></thead><tbody><tr><td>not a command</td><td><code>download_file</code></td><td>-</td><td class="usage">-</td><td><span class="pill pill-plan">not applicable</span></td><td class="says">Takes a raw file location (an ID, an access hash and a file reference). The CLI never prints those, so no command could build one. Use `download-media`.</td></tr><tr><td><code>tg download-media</code></td><td><code>download_media</code></td><td>read</td><td class="usage">&lt;message&gt; [+3 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Downloads the given media from a message object.</td></tr><tr><td><code>tg download-profile-photo</code></td><td><code>download_profile_photo</code></td><td>read</td><td class="usage">&lt;entity&gt; [+2 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Downloads the profile photo from the given user, chat or channel.</td></tr><tr><td>not a command</td><td><code>iter_download</code></td><td>-</td><td class="usage">-</td><td><span class="pill pill-plan">not applicable</span></td><td class="says">Streams raw file chunks. Use `download-media`, which writes to a path.</td></tr><tr><td><code>tg send-file</code></td><td><code>send_file</code></td><td>write</td><td class="usage">&lt;entity&gt; &lt;file&gt; [+24 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Sends message with the given file to the specified entity.</td></tr><tr><td>not a command</td><td><code>upload_file</code></td><td>-</td><td class="usage">-</td><td><span class="pill pill-plan">not applicable</span></td><td class="says">Uploads a file without sending it, and the handle cannot be used by a later run. Use `send-file`, which uploads and sends in one step.</td></tr></tbody></table></div></details><details><summary><span>Chats, members and admin</span><span class="count">12</span></summary><div class="table-wrap"><table><thead><tr><th>Command</th><th>Telethon method</th><th>Effect</th><th>Usage</th><th>Status</th><th>What Telethon says</th></tr></thead><tbody><tr><td><code>tg action</code></td><td><code>action</code></td><td>write</td><td class="usage">&lt;entity&gt; &lt;action&gt; [+2 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Returns a context-manager object to represent a &quot;chat action&quot;.</td></tr><tr><td><code>tg edit-admin</code></td><td><code>edit_admin</code></td><td>write</td><td class="usage">&lt;entity&gt; &lt;user&gt; [+12 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Edits admin permissions for someone in a chat.</td></tr><tr><td><code>tg edit-permissions</code></td><td><code>edit_permissions</code></td><td>write</td><td class="usage">&lt;entity&gt; [+14 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Edits user restrictions in a chat.</td></tr><tr><td><code>tg get-admin-log</code></td><td><code>get_admin_log</code></td><td>read</td><td class="usage">&lt;entity&gt; [+20 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Same as iter_admin_log(), but returns a list instead.</td></tr><tr><td><code>tg get-participants</code></td><td><code>get_participants</code></td><td>read</td><td class="usage">&lt;entity&gt; [+4 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Same as iter_participants(), but returns a TotalList instead.</td></tr><tr><td><code>tg get-permissions</code></td><td><code>get_permissions</code></td><td>read</td><td class="usage">&lt;entity&gt; [+1 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Fetches the permissions of a user in a specific chat or channel or get Default Restricted Rights of Chat or Channel.</td></tr><tr><td><code>tg get-profile-photos</code></td><td><code>get_profile_photos</code></td><td>read</td><td class="usage">&lt;entity&gt; [+3 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Same as iter_profile_photos(), but returns a TotalList instead.</td></tr><tr><td><code>tg get-stats</code></td><td><code>get_stats</code></td><td>read</td><td class="usage">&lt;entity&gt; [+1 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Retrieves statistics from the given megagroup or broadcast channel.</td></tr><tr><td><code>tg iter-admin-log</code></td><td><code>iter_admin_log</code></td><td>read</td><td class="usage">&lt;entity&gt; [+20 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Iterator over the admin log for the specified channel.</td></tr><tr><td><code>tg iter-participants</code></td><td><code>iter_participants</code></td><td>read</td><td class="usage">&lt;entity&gt; [+4 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Iterator over the participants belonging to the specified chat.</td></tr><tr><td><code>tg iter-profile-photos</code></td><td><code>iter_profile_photos</code></td><td>read</td><td class="usage">&lt;entity&gt; [+3 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Iterator over a user&#x27;s profile photos or a chat&#x27;s photos.</td></tr><tr><td><code>tg kick-participant</code></td><td><code>kick_participant</code></td><td>destructive</td><td class="usage">&lt;entity&gt; &lt;user&gt;</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Kicks a user from a chat.</td></tr></tbody></table></div></details><details><summary><span>Updates and event handlers</span><span class="count">7</span></summary><div class="table-wrap"><table><thead><tr><th>Command</th><th>Telethon method</th><th>Effect</th><th>Usage</th><th>Status</th><th>What Telethon says</th></tr></thead><tbody><tr><td>not a command</td><td><code>add_event_handler</code></td><td>-</td><td class="usage">-</td><td><span class="pill pill-plan">not applicable</span></td><td class="says">Registers an in-process callback, so it only matters inside a running listener. Covered by `run-until-disconnected`.</td></tr><tr><td>not a command</td><td><code>catch_up</code></td><td>-</td><td class="usage">-</td><td><span class="pill pill-plan">not applicable</span></td><td class="says">Replays updates missed while offline. Available as `run-until-disconnected --catch-up`.</td></tr><tr><td>not a command</td><td><code>list_event_handlers</code></td><td>-</td><td class="usage">-</td><td><span class="pill pill-plan">not applicable</span></td><td class="says">Lists in-process callbacks. Covered by `run-until-disconnected`.</td></tr><tr><td>not a command</td><td><code>on</code></td><td>-</td><td class="usage">-</td><td><span class="pill pill-plan">not applicable</span></td><td class="says">A decorator form of add_event_handler, for Python code only.</td></tr><tr><td>not a command</td><td><code>remove_event_handler</code></td><td>-</td><td class="usage">-</td><td><span class="pill pill-plan">not applicable</span></td><td class="says">Removes an in-process callback. Covered by `run-until-disconnected`.</td></tr><tr><td><code>tg run-until-disconnected</code></td><td><code>run_until_disconnected</code></td><td>read</td><td class="usage">no arguments</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Runs the event loop until the library is disconnected.</td></tr><tr><td><code>tg set-receive-updates</code></td><td><code>set_receive_updates</code></td><td>write</td><td class="usage">&lt;receive_updates&gt;</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Change the value of receive_updates.</td></tr></tbody></table></div></details><details><summary><span>Bots, inline queries and buttons</span><span class="count">2</span></summary><div class="table-wrap"><table><thead><tr><th>Command</th><th>Telethon method</th><th>Effect</th><th>Usage</th><th>Status</th><th>What Telethon says</th></tr></thead><tbody><tr><td>not a command</td><td><code>build_reply_markup</code></td><td>-</td><td class="usage">-</td><td><span class="pill pill-plan">not applicable</span></td><td class="says">Builds a button layout for another call and makes no Telegram call. Buttons are not part of this CLI.</td></tr><tr><td><code>tg inline-query</code></td><td><code>inline_query</code></td><td>read</td><td class="usage">&lt;bot&gt; &lt;query&gt; [+3 options]</td><td><span class="pill pill-impl">implemented</span></td><td class="says">Makes an inline query to the specified bot (@vote New Poll).</td></tr></tbody></table></div></details><details><summary><span>Account sessions (takeout)</span><span class="count">2</span></summary><div class="table-wrap"><table><thead><tr><th>Command</th><th>Telethon method</th><th>Effect</th><th>Usage</th><th>Status</th><th>What Telethon says</th></tr></thead><tbody><tr><td>not a command</td><td><code>end_takeout</code></td><td>-</td><td class="usage">-</td><td><span class="pill pill-plan">not applicable</span></td><td class="says">Ends a takeout session. See takeout.</td></tr><tr><td>not a command</td><td><code>takeout</code></td><td>-</td><td class="usage">-</td><td><span class="pill pill-plan">not applicable</span></td><td class="says">A takeout session has to span several calls, which a one-shot command cannot do.</td></tr></tbody></table></div></details>
+
+<h2>Status and next steps</h2>
+<ul class="plain">
+<li>Built and tested: 395 tests with a fake client, 99 per cent statement coverage, and a wheel that builds. The suite fails below 90 per cent.</li>
+<li>Live checks on 23/12/2026, logged in as the owner's own account: <code>get-me</code>, <code>get-dialogs --limit 5</code> and <code>get-messages me</code> all work. An unknown username now gives one clear line and exit 1. A live bug, a raw traceback for an unknown username, was found and fixed that day.</li>
+<li><code>send-message</code> has not yet been sent live. It waits for the owner's confirmation, and the first test will go to Saved Messages (<code>me</code>) with <code>--yes</code>.</li>
+<li>Next: live checks of the rest on the owner's account, read-only ones first. Sends go to Saved Messages, and only after the owner confirms.</li>
+<li>After that: the planned commands, one group at a time, each with its effect and guard.</li>
+</ul>
+</main>
+</body>
+</html>

@@ -1,71 +1,119 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="assets/banner-light.svg">
-    <img src="assets/banner-light.svg" alt="Flat-pack assembly instructions for every new repo: 1, gh repo create --template. 2, change two lines, not three. 3, try to commit a key and it screams. 4, go break somethin'." width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner-light.svg">
+    <img src="docs/assets/banner-light.svg" alt="telethon-cli banner: three speech bubbles hung out to dry on a washing line" width="100%">
   </picture>
 </p>
 
-**repo-template**, where every new repo starts ~ so future me doesn't have to remember any of this.
+# telethon-cli
 
-Basically the boring safety stuff, pre-wired. You get to skip straight to the part where you
-break things.
+A command-line interface (`tg`) over Telethon's `TelegramClient` methods, for your own Telegram
+account. Results print as JSON on stdout, so scripts and Claude can read them.
 
-## what's in the box
+- [docs/COMMANDS.md](docs/COMMANDS.md): every command, the Telethon method behind it, its effect and its arguments.
+- [docs/command-plan.html](docs/command-plan.html): the same plan as a visual page.
 
-| file | what it actually does |
-|---|---|
-| `.github/workflows/security.yml` | yells at you before GitHub does |
-| `.github/dependabot.yml` | opens PRs you'll ignore for three weeks, then merge in a panic |
-| `.pre-commit-config.yaml` | catches the AWS key you were *definitely* not about to commit |
-| `.gitignore` | `.env` lives here now. no exceptions. we've been through this |
-| `SECURITY.md` | the responsible-adult file |
+Only Telethon is a runtime dependency. The standard library does the rest.
 
-## usin' it
+## Status
 
-```bash
-gh repo create izam-mohammed/<name> --private --template izam-mohammed/repo-template --clone
+Every public method of Telethon's `TelegramClient` (62 in the installed version) is accounted for:
+43 are commands, and 19 are not applicable as a one-shot command. Each of the 19 has a stated reason
+in [docs/COMMANDS.md](docs/COMMANDS.md#not-applicable). A test fails if a method is left out.
+
+Four commands have been checked against a real account: `get-me`, `get-dialogs`, `get-messages` and
+`start`. The others are covered by tests with a fake client only. `send-message` has not yet been
+sent to a real chat, apart from one test message to a bot.
+
+## Setup
+
+You need Python 3.13 and [uv](https://docs.astral.sh/uv/).
+
+1. Create your own API credentials at [my.telegram.org/apps](https://my.telegram.org/apps). Telegram
+   requires each app to use its own `api_id` and `api_hash`.
+2. Create your `.env` file from the template, then fill it in:
+
+   ```sh
+   cp .env.example .env
+   ```
+
+   Put `TG_API_ID` and `TG_API_HASH` in `.env`. Do not paste them into a chat.
+3. Log in once, in a terminal of your own:
+
+   ```sh
+   uv run tg start
+   ```
+
+   It asks for your phone number, the code Telegram sends to your app, and your 2FA password if you
+   have one. The session is saved to `~/.config/telethon-cli/account.session`.
+4. Check it works:
+
+   ```sh
+   uv run tg get-me
+   ```
+
+## Usage
+
+```sh
+uv run tg get-dialogs --limit 10
+uv run tg get-messages me --limit 5
+uv run tg iter-messages @someone --limit 20 --search "invoice"
+uv run tg send-message me "hello from telethon-cli" --yes
+uv run tg send-message @someone "text" --dry-run   # previews, sends nothing
+uv run tg run-until-disconnected --chat @someone   # streams new messages, one JSON line each
+uv run tg --help
 ```
 
-then change exactly two things, or the scanners go lookin' for the wrong stuff:
+Anything that changes the account needs `--yes`, and most of those accept `--dry-run` to print the
+call without making it. Commands that send text send it as plain text. Chat arguments accept a
+numeric ID, `@username`, a name, or `me` (your Saved Messages). `--limit 0` means all.
 
-1. `ecosystem` in `.github/workflows/security.yml` → `python` | `node` | `go` | `shell`
-2. uncomment the language block in `.github/dependabot.yml` and set its `package-ecosystem` → `uv` | `npm` | `pip` | `gomod`
+## Exit codes
 
-that's it. go break somethin'.
+| Code | Meaning |
+|---|---|
+| 0 | Success |
+| 1 | Telegram error, or an unexpected one |
+| 2 | Configuration, login or usage error. The message says what to do. |
+| 3 | Flood wait. The CLI does not retry. Wait and run it again. |
+| 130 | Interrupted with Ctrl-C |
 
-## the gate
+## Logs and privacy
 
-| stage | tool | mood |
-|---|---|---|
-| secrets | gitleaks | **blocks the merge.** non-negotiable |
-| dependencies | osv-scanner, govulncheck | disappointed, but lets you through |
-| code | semgrep | mildly concerned |
-| workflows | zizmor | surprisingly good at its job |
+Each run writes a DEBUG log to `~/.local/state/telethon-cli/logs/`. Message text, chat names,
+usernames, search words and file paths are logged as lengths only. Secrets, phone numbers and codes
+are not logged. The session file gives full access to the account, so keep it private. Delete it
+(`rm ~/.config/telethon-cli/account.session`) to log this CLI out.
 
-Only the first one stops you. The rest leave a comment on the PR and let you live with yourself.
-Tighten one by droppin' its `|| true` in [`izam-mohammed/.github`](https://github.com/izam-mohammed/.github)
-once the backlog stops bein' embarrassing.
+## Development
 
-## the one rule
+```sh
+uv run pytest        # the whole suite, against a fake client: nothing contacts Telegram
+uv build             # builds the wheel and sdist into dist/
+```
 
-**rotate first, delete after.**
+`pytest` also measures coverage and fails below 90%. The current figure is shown at the end of
+each run.
 
-Deletin' the line does nothin' ~ it's still sittin' in the history, in every clone anyone ever
-made, and in whatever mirror some bot scraped at 3am. Rotate the credential, *then* clean up the
-code. In that order. Always. Ask me how I know.
+The `reference/Telethon` folder (git-ignored) is a read-only copy of Telethon's v1 source, used to
+check method behaviour. The installed version is the one the code is tested against.
 
-## when a hook blocks you
+## Layout
 
-good. that was the whole point.
-
-If it's genuinely a false positive, fix the pattern ~ don't `--no-verify` your way past it. That's
-the exact move that puts the key on the internet and turns a Tuesday into a very polite email from
-someone at AWS.
-
----
-
-<sub>pairs well with [`project-setup`](https://github.com/izam-mohammed/project-setup), which
-explains the rest of the decisions you're about to re-make from scratch anyway.</sub>
-
-MIT, see [LICENSE](LICENSE).
+```
+src/telethon_cli/
+  cli.py            argument parsing, exit codes, error mapping
+  config.py         settings from .env and the environment
+  client.py         opens the Telethon client; only `start` and `qr-login` may prompt for login
+  output.py         Telethon objects to JSON-ready values, with secrets and phone numbers removed
+  logs.py           stderr and per-run file logging
+  errors.py         errors that carry their exit code
+  commands/
+    spec.py         the declarative engine: one Spec per Telethon method becomes one command
+    coverage.py     the methods that are not commands, each with its reason
+    auth.py, dialogs.py, messages.py    hand-written commands (the first five)
+    group_*.py      the Spec lists, one module per group of methods
+tests/              fake client, unit and end-to-end tests, and the coverage check
+docs/               COMMANDS.md and command-plan.html
+```
