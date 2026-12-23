@@ -3,6 +3,8 @@ name = "telethon-cli"
 version = "0.1.0"
 description = "Command-line interface over Telethon's TelegramClient methods, for your own Telegram account."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.13"
 dependencies = [
     "telethon>=1.46,<2",
