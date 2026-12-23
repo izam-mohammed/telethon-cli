@@ -81,18 +81,14 @@ async def _run_download_media(args: argparse.Namespace, settings: Settings) -> A
     async with open_client(settings, login=True, interactive=False) as client:
         # download_media takes a Message object, so the message is fetched first.
         try:
-            message = await call_method(
-                client, "get_messages", {"entity": args.entity, "ids": args.message}
-            )
+            message = await call_method(client, "get_messages", {"entity": args.entity, "ids": args.message})
         except ValueError as exc:
             raise chat_not_found(args.entity) from exc
         if message is None:
             raise CliError(f"message {args.message} was not found in that chat.")
         path = await call_method(client, DOWNLOAD_MEDIA.method, {"message": message, **media_kwargs})
     if path is None:
-        raise CliError(
-            f"message {args.message} has no media to download, or no thumbnail at that index."
-        )
+        raise CliError(f"message {args.message} has no media to download, or no thumbnail at that index.")
     log.info("download-media done message_id=%s", args.message)
     return {"path": str(path)}
 

@@ -137,9 +137,7 @@ DELETE_MESSAGES = Spec(
             ),
         ),
     ),
-    notes=(
-        "channels and supergroups: the messages are always deleted for everyone, whatever revoke says",
-    ),
+    notes=("channels and supergroups: the messages are always deleted for everyone, whatever revoke says",),
 )
 
 FORWARD_MESSAGES = Spec(
@@ -148,7 +146,13 @@ FORWARD_MESSAGES = Spec(
     effect="write",
     args=(
         Arg("entity", kind="entity", required=True, help="chat to forward the messages into"),
-        Arg("messages", kind="int_list", required=True, many=True, help="IDs of the messages in the source chat"),
+        Arg(
+            "messages",
+            kind="int_list",
+            required=True,
+            many=True,
+            help="IDs of the messages in the source chat",
+        ),
         Arg(
             "from_peer",
             kind="entity",
@@ -227,9 +231,7 @@ SEND_READ_ACKNOWLEDGE = Spec(
         Arg("clear_mentions", kind="bool", help="also clear the mention badge"),
         Arg("clear_reactions", kind="bool", help="also clear the reaction badge"),
     ),
-    notes=(
-        "message: Telethon reads .id from each Message object, so plain IDs fail there; use max_id",
-    ),
+    notes=("message: Telethon reads .id from each Message object, so plain IDs fail there; use max_id",),
 )
 
 SPECS: tuple[Spec, ...] = (

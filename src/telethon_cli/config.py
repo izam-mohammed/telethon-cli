@@ -52,9 +52,7 @@ def parse_dotenv(text: str) -> dict[str, str]:
     return values
 
 
-def load_settings(
-    env_file: Path | None = None, environ: Mapping[str, str] | None = None
-) -> Settings:
+def load_settings(env_file: Path | None = None, environ: Mapping[str, str] | None = None) -> Settings:
     """Build Settings from the .env file and the environment. Raises ConfigError if incomplete."""
     environ = os.environ if environ is None else environ
     path = env_file or Path(environ.get(ENV_FILE) or DEFAULT_ENV_FILE)

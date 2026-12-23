@@ -8,11 +8,10 @@ finishes a QR login on an account that has two-step verification.
 from __future__ import annotations
 
 import argparse
-import asyncio
 import getpass
 import logging
 import sys
-from datetime import timezone
+from datetime import UTC
 from typing import Any
 
 from telethon.errors import CodeInvalidError, PasswordHashInvalidError, SessionPasswordNeededError
@@ -116,7 +115,7 @@ async def _qr_login(args: argparse.Namespace, settings: Settings) -> Any:
 
     async with open_client(settings, login=False, interactive=False) as client:
         qr = await client.qr_login(**kwargs)
-        expires = qr.expires.astimezone(timezone.utc).strftime("%H:%M:%S UTC")
+        expires = qr.expires.astimezone(UTC).strftime("%H:%M:%S UTC")
         # The link is a login secret. It goes to stderr once, and never through the logger.
         print(
             "Scan a QR code made from the link below with the Telegram app, on a device where this "
@@ -128,7 +127,7 @@ async def _qr_login(args: argparse.Namespace, settings: Settings) -> Any:
         log.info("qr-login waiting timeout=%s", args.timeout)
         try:
             user = await qr.wait(timeout=args.timeout)
-        except asyncio.TimeoutError as exc:
+        except TimeoutError as exc:
             raise NotLoggedIn(
                 f"no scan arrived within {args.timeout:g} seconds (the code expires at {expires}). "
                 "Run `tg qr-login` again to get a new code."

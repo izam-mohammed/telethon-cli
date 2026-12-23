@@ -10,7 +10,7 @@ import pytest
 
 from telethon_cli.commands.spec import Arg, Spec, build_command, check_guard, collect_kwargs, execute
 from telethon_cli.config import Settings
-from telethon_cli.errors import CliError, ChatNotFound, GuardError, UsageError
+from telethon_cli.errors import ChatNotFound, CliError, GuardError, UsageError
 from telethon_cli.logs import describe_args
 from tests.conftest import RecordingClient
 
@@ -34,7 +34,9 @@ def test_a_bool_argument_builds_a_parser_and_is_left_unset_unless_given():
 
 
 def test_an_entity_option_is_converted_to_an_integer_when_numeric():
-    spec = Spec(method="get_messages", summary="x", effect="read", args=(Arg("entity", kind="entity", required=True),))
+    spec = Spec(
+        method="get_messages", summary="x", effect="read", args=(Arg("entity", kind="entity", required=True),)
+    )
     assert parse(spec, ["-100123"]).entity == -100123
     assert parse(spec, ["@someone"]).entity == "@someone"
 
@@ -63,7 +65,10 @@ def test_zero_for_a_zero_is_all_argument_becomes_no_limit():
 
 def test_a_write_without_yes_is_refused():
     with pytest.raises(GuardError):
-        check_guard(Spec(method="pin_message", summary="x", effect="write"), argparse.Namespace(yes=False, dry_run=False))
+        check_guard(
+            Spec(method="pin_message", summary="x", effect="write"),
+            argparse.Namespace(yes=False, dry_run=False),
+        )
 
 
 def test_a_check_hook_runs_before_a_dry_run_so_a_bad_plan_is_never_shown(tmp_path):
@@ -78,21 +83,27 @@ def test_a_check_hook_runs_before_a_dry_run_so_a_bad_plan_is_never_shown(tmp_pat
 
 def test_an_unknown_chat_becomes_a_chat_not_found_error(tmp_path, use_client):
     use_client(RecordingClient(errors={"get_entity": ValueError('No user has "nobody" as username')}))
-    spec = Spec(method="get_entity", summary="x", effect="read", args=(Arg("entity", kind="entity", required=True),))
+    spec = Spec(
+        method="get_entity", summary="x", effect="read", args=(Arg("entity", kind="entity", required=True),)
+    )
     with pytest.raises(ChatNotFound, match="nobody"):
         asyncio.run(execute(spec, {"entity": "@nobody"}, settings_for(tmp_path)))
 
 
 def test_another_value_error_keeps_telethons_words_and_is_not_called_a_chat_problem(tmp_path, use_client):
     use_client(RecordingClient(errors={"edit_admin": ValueError("the chat type does not support admins")}))
-    spec = Spec(method="edit_admin", summary="x", effect="write", args=(Arg("entity", kind="entity", required=True),))
+    spec = Spec(
+        method="edit_admin", summary="x", effect="write", args=(Arg("entity", kind="entity", required=True),)
+    )
     with pytest.raises(CliError, match="does not support admins") as excinfo:
         asyncio.run(execute(spec, {"entity": "@group"}, settings_for(tmp_path)))
     assert not isinstance(excinfo.value, ChatNotFound)
 
 
 def test_run_logs_show_lengths_for_strings_and_never_the_strings_themselves():
-    args = argparse.Namespace(command="iter-messages", chat="@somebody", search="private topic", limit=5, text="secret")
+    args = argparse.Namespace(
+        command="iter-messages", chat="@somebody", search="private topic", limit=5, text="secret"
+    )
     described = describe_args(args)
     assert "chat_len=9" in described
     assert "search_len=13" in described

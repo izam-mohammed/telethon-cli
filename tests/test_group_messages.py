@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import inspect
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
@@ -17,8 +17,7 @@ from telethon import TelegramClient, types
 from telethon.tl.custom.message import Message
 
 from telethon_cli.cli import EXIT_OK, EXIT_TELEGRAM, EXIT_USAGE, main
-from telethon_cli.commands import COMMANDS
-from telethon_cli.commands import group_messages
+from telethon_cli.commands import COMMANDS, group_messages
 from tests.conftest import RecordingClient
 
 COMMAND = {command.name: command for command in COMMANDS}
@@ -52,7 +51,7 @@ def real_message(**overrides) -> Message:
     fields = {
         "id": 333,
         "peer_id": types.PeerChat(222),
-        "date": datetime(2026, 12, 23, 9, 30, tzinfo=timezone.utc),
+        "date": datetime(2026, 12, 23, 9, 30, tzinfo=UTC),
         "message": "hello there",
         "out": True,
         "from_id": types.PeerUser(111),
@@ -109,10 +108,33 @@ def test_iter_messages_limit_zero_means_all(credentials, use_client, capsys):
 def test_iter_messages_maps_every_option_to_its_telethon_name(credentials, use_client, capsys):
     client = install(use_client, {"iter_messages": []})
     argv = [
-        "iter-messages", "@chat", "--limit", "0",
-        "--offset-date", "2026-12-01", "--offset-id", "100", "--max-id", "90", "--min-id", "3",
-        "--add-offset", "2", "--search", "invoice", "--from-user", "42", "--wait-time", "1.5",
-        "--ids", "4", "5", "--reverse", "--reply-to", "7", "--scheduled",
+        "iter-messages",
+        "@chat",
+        "--limit",
+        "0",
+        "--offset-date",
+        "2026-12-01",
+        "--offset-id",
+        "100",
+        "--max-id",
+        "90",
+        "--min-id",
+        "3",
+        "--add-offset",
+        "2",
+        "--search",
+        "invoice",
+        "--from-user",
+        "42",
+        "--wait-time",
+        "1.5",
+        "--ids",
+        "4",
+        "5",
+        "--reverse",
+        "--reply-to",
+        "7",
+        "--scheduled",
     ]
     assert main(argv) == EXIT_OK
     assert client.method_calls("iter_messages") == [
@@ -138,9 +160,7 @@ def test_iter_messages_maps_every_option_to_its_telethon_name(credentials, use_c
 def test_edit_message_maps_ids_and_the_text(credentials, use_client, capsys):
     client = install(use_client, {"edit_message": real_message(id=5, message="new text")})
     assert main(["edit-message", CHAT, "5", "new text", "--yes"]) == EXIT_OK
-    assert client.method_calls("edit_message") == [
-        {"entity": CHAT_ID, "message": 5, "text": "new text"}
-    ]
+    assert client.method_calls("edit_message") == [{"entity": CHAT_ID, "message": 5, "text": "new text"}]
 
 
 def test_edit_message_link_preview_can_be_switched_off(credentials, use_client, capsys):
@@ -152,9 +172,7 @@ def test_edit_message_link_preview_can_be_switched_off(credentials, use_client, 
 def test_delete_messages_takes_a_list_of_ids(credentials, use_client, capsys):
     client = install(use_client, {"delete_messages": []})
     assert main(["delete-messages", CHAT, "1", "2", "3", "--yes"]) == EXIT_OK
-    assert client.method_calls("delete_messages") == [
-        {"entity": CHAT_ID, "message_ids": [1, 2, 3]}
-    ]
+    assert client.method_calls("delete_messages") == [{"entity": CHAT_ID, "message_ids": [1, 2, 3]}]
 
 
 def test_delete_messages_leaves_revoke_to_telethon_so_it_deletes_for_everyone(
@@ -183,9 +201,22 @@ def test_forward_messages_maps_the_chats_and_the_ids(credentials, use_client, ca
 def test_forward_messages_options_map_to_telethon_names(credentials, use_client, capsys):
     client = install(use_client, {"forward_messages": []})
     argv = [
-        "forward-messages", "@dest", "7", "--from-peer", "@source", "--yes",
-        "--silent", "--no-drop-author", "--top-msg-id", "4", "--schedule", "2026-12-30T09:00:00",
-        "--send-as", "@mychannel", "--message-effect-id", "9",
+        "forward-messages",
+        "@dest",
+        "7",
+        "--from-peer",
+        "@source",
+        "--yes",
+        "--silent",
+        "--no-drop-author",
+        "--top-msg-id",
+        "4",
+        "--schedule",
+        "2026-12-30T09:00:00",
+        "--send-as",
+        "@mychannel",
+        "--message-effect-id",
+        "9",
     ]
     assert main(argv) == EXIT_OK
     kwargs = client.method_calls("forward_messages")[0]
@@ -291,7 +322,9 @@ def test_dry_run_of_edit_message_shows_the_arguments(credentials, forbid_client,
 
 
 def test_iter_messages_prints_the_documented_message_shape(credentials, use_client, capsys):
-    install(use_client, {"iter_messages": [real_message(), real_message(id=334, out=False, message="second")]})
+    install(
+        use_client, {"iter_messages": [real_message(), real_message(id=334, out=False, message="second")]}
+    )
     assert main(["iter-messages", CHAT, "--limit", "2"]) == EXIT_OK
     payload = json.loads(capsys.readouterr().out)
     assert payload[0] == {
@@ -313,9 +346,7 @@ def test_edit_message_prints_the_edited_message(credentials, use_client, capsys)
     assert payload["text"] == "new text"
 
 
-def test_delete_messages_prints_telethon_results_and_drops_phone_numbers(
-    credentials, use_client, capsys
-):
+def test_delete_messages_prints_telethon_results_and_drops_phone_numbers(credentials, use_client, capsys):
     affected = SimpleNamespace(to_dict=lambda: {"pts": 5, "pts_count": 2, "phone": "+10000000000"})
     install(use_client, {"delete_messages": [affected]})
     assert main(["delete-messages", CHAT, "1", "--yes"]) == EXIT_OK
@@ -368,9 +399,7 @@ def test_iter_messages_unknown_chat_is_a_clear_error(credentials, use_client, ca
     assert "Traceback" not in err
 
 
-def test_forward_messages_needs_from_peer_and_refuses_before_connecting(
-    credentials, use_client, capsys
-):
+def test_forward_messages_needs_from_peer_and_refuses_before_connecting(credentials, use_client, capsys):
     client = install(use_client, {"forward_messages": []})
     assert main(["forward-messages", "@dest", "7", "--yes"]) == EXIT_USAGE
     assert client.calls == []
@@ -397,9 +426,7 @@ def test_unpin_all_dry_run_shows_no_message_so_the_plan_says_all(credentials, fo
     assert json.loads(capsys.readouterr().out)["arguments"] == {"entity": CHAT_ID}
 
 
-def test_edit_message_log_has_the_text_length_but_never_the_text(
-    credentials, use_client, capsys, tmp_path
-):
+def test_edit_message_log_has_the_text_length_but_never_the_text(credentials, use_client, capsys, tmp_path):
     install(use_client, {"edit_message": real_message(id=5, message="new text")})
     assert main(["edit-message", CHAT, "5", "a secret sentence", "--yes"]) == EXIT_OK
     logs = list((tmp_path / "logs").glob("edit-message-*.log"))

@@ -7,7 +7,7 @@ check what a command asked Telethon to do.
 from __future__ import annotations
 
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import Any
 
@@ -178,7 +178,7 @@ def make_message(**overrides: Any) -> SimpleNamespace:
         "id": 333,
         "chat_id": 222,
         "sender_id": 111,
-        "date": datetime(2026, 12, 23, 9, 30, tzinfo=timezone.utc),
+        "date": datetime(2026, 12, 23, 9, 30, tzinfo=UTC),
         "out": True,
         "raw_text": "hello there",
     }

@@ -4,19 +4,17 @@ a session file, .env file or config folder."""
 
 from __future__ import annotations
 
-import asyncio
 import builtins
 import getpass
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
 from telethon.errors import CodeInvalidError, PasswordHashInvalidError, SessionPasswordNeededError
 
 from telethon_cli.cli import EXIT_OK, EXIT_USAGE, main
-from telethon_cli.commands import COMMANDS
-from telethon_cli.commands import group_login
+from telethon_cli.commands import COMMANDS, group_login
 from tests.conftest import RecordingClient, make_user
 
 COMMAND = {command.name: command for command in COMMANDS}
@@ -42,7 +40,7 @@ class FakeQRLogin:
 
     def __init__(self, *, user=None, error=None) -> None:
         self.url = "tg://login?token=TOKEN-FOR-TESTS"
-        self.expires = datetime(2026, 12, 23, 10, 0, 30, tzinfo=timezone.utc)
+        self.expires = datetime(2026, 12, 23, 10, 0, 30, tzinfo=UTC)
         self.user = user
         self.error = error
         self.timeouts: list = []
@@ -87,6 +85,7 @@ def log_text(tmp_path, command: str) -> str:
 
 # --- registration ---------------------------------------------------------
 
+
 @pytest.mark.parametrize("name", ["is-user-authorized", "log-out", "edit-2fa", "qr-login"])
 def test_login_command_is_registered(name):
     assert name in COMMAND
@@ -100,6 +99,7 @@ def test_login_specs_have_the_planned_effects_and_login_flags():
 
 
 # --- is-user-authorized ---------------------------------------------------
+
 
 def test_is_user_authorized_prints_true_for_a_logged_in_session(credentials, use_client, capsys):
     fake = use_client(RecordingClient(authorized=True))
@@ -124,6 +124,7 @@ def test_is_user_authorized_takes_no_dry_run_or_yes(credentials, use_client):
 
 
 # --- log-out --------------------------------------------------------------
+
 
 def test_log_out_without_yes_is_refused_before_any_connection(credentials, use_client, capsys):
     fake = use_client(RecordingClient())
@@ -165,6 +166,7 @@ def test_log_out_help_says_the_session_file_is_deleted(credentials, capsys):
 
 # --- edit-2fa -------------------------------------------------------------
 
+
 def test_edit_2fa_has_no_password_flags(credentials, use_client):
     use_client(RecordingClient())
     for flag in ("--current-password", "--new-password", "--email"):
@@ -182,7 +184,9 @@ def test_edit_2fa_without_yes_is_refused_before_any_connection(credentials, use_
     assert fake.calls == []
 
 
-def test_edit_2fa_dry_run_shows_the_hint_and_never_asks_for_passwords(credentials, forbid_client, monkeypatch, capsys):
+def test_edit_2fa_dry_run_shows_the_hint_and_never_asks_for_passwords(
+    credentials, forbid_client, monkeypatch, capsys
+):
     forbid_prompts(monkeypatch)
     assert main(["edit-2fa", "--dry-run", "--hint", "pet name"]) == EXIT_OK
     assert json.loads(capsys.readouterr().out) == {
@@ -193,14 +197,18 @@ def test_edit_2fa_dry_run_shows_the_hint_and_never_asks_for_passwords(credential
     }
 
 
-def test_edit_2fa_refuses_without_a_terminal_before_connecting(credentials, forbid_client, monkeypatch, capsys):
+def test_edit_2fa_refuses_without_a_terminal_before_connecting(
+    credentials, forbid_client, monkeypatch, capsys
+):
     set_tty(monkeypatch, False)
     forbid_prompts(monkeypatch)
     assert main(["edit-2fa", "--yes"]) == EXIT_USAGE
     assert "needs a terminal" in capsys.readouterr().err
 
 
-def test_edit_2fa_sets_a_password_when_the_account_has_none(credentials, use_client, monkeypatch, capsys, tmp_path):
+def test_edit_2fa_sets_a_password_when_the_account_has_none(
+    credentials, use_client, monkeypatch, capsys, tmp_path
+):
     fake = use_client(RecordingClient(returns={"edit_2fa": True}))
     set_tty(monkeypatch, True)
     secrets, typed = use_answers(monkeypatch, "", "fresh secret", "fresh secret", typed=("",))
@@ -236,7 +244,9 @@ def test_edit_2fa_changes_the_password_with_the_current_one(credentials, use_cli
     assert json.loads(capsys.readouterr().out)["two_step_password"] == "set"
 
 
-def test_edit_2fa_removes_the_password_when_only_the_current_one_is_given(credentials, use_client, monkeypatch, capsys):
+def test_edit_2fa_removes_the_password_when_only_the_current_one_is_given(
+    credentials, use_client, monkeypatch, capsys
+):
     fake = use_client(RecordingClient(returns={"edit_2fa": True}))
     set_tty(monkeypatch, True)
     _, typed = use_answers(monkeypatch, "old secret", "")
@@ -267,7 +277,9 @@ def test_edit_2fa_refuses_mismatched_new_passwords(credentials, use_client, monk
     assert fake.method_calls("edit_2fa") == []
 
 
-def test_edit_2fa_reports_a_wrong_current_password_as_a_clear_error(credentials, use_client, monkeypatch, capsys):
+def test_edit_2fa_reports_a_wrong_current_password_as_a_clear_error(
+    credentials, use_client, monkeypatch, capsys
+):
     use_client(RecordingClient(errors={"edit_2fa": PasswordHashInvalidError(request=None)}))
     set_tty(monkeypatch, True)
     use_answers(monkeypatch, "hunter2", "new secret", "new secret", typed=("",))
@@ -279,7 +291,9 @@ def test_edit_2fa_reports_a_wrong_current_password_as_a_clear_error(credentials,
     assert "Traceback" not in captured.err
 
 
-def test_edit_2fa_answers_the_recovery_email_code_with_a_prompt(credentials, use_client, monkeypatch, capsys, tmp_path):
+def test_edit_2fa_answers_the_recovery_email_code_with_a_prompt(
+    credentials, use_client, monkeypatch, capsys, tmp_path
+):
     codes_sent: list[str] = []
 
     def confirm_recovery_email(kwargs: dict) -> bool:
@@ -329,7 +343,10 @@ def test_edit_2fa_refuses_before_any_prompt_when_not_logged_in(credentials, use_
 
 # --- qr-login -------------------------------------------------------------
 
-def test_qr_login_prints_the_user_without_a_phone_and_asks_nothing(credentials, use_client, monkeypatch, capsys):
+
+def test_qr_login_prints_the_user_without_a_phone_and_asks_nothing(
+    credentials, use_client, monkeypatch, capsys
+):
     qr = FakeQRLogin(user=make_user())
     fake = use_client(RecordingClient(returns={"qr_login": qr}))
     forbid_prompts(monkeypatch)
@@ -381,7 +398,7 @@ def test_qr_login_refuses_a_zero_timeout_before_connecting(credentials, use_clie
 
 
 def test_qr_login_timeout_is_a_clear_error_that_says_how_to_retry(credentials, use_client, capsys):
-    use_client(RecordingClient(returns={"qr_login": FakeQRLogin(error=asyncio.TimeoutError())}))
+    use_client(RecordingClient(returns={"qr_login": FakeQRLogin(error=TimeoutError())}))
     assert main(["qr-login", "--timeout", "3"]) == EXIT_USAGE
     captured = capsys.readouterr()
     assert "no scan arrived within 3 seconds" in captured.err
