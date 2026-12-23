@@ -26,6 +26,12 @@ jobs:
       - name: Install the locked dependencies
         run: uv sync --locked
 
+      # The same Ruff version and rules as the pre-commit hook.
+      - name: Lint and check formatting
+        run: |
+          uv run ruff check
+          uv run ruff format --check
+
       # The tests use a fake client and need no secrets. They never contact Telegram.
       - name: Run the tests
         run: uv run pytest
