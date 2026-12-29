@@ -1,7 +1,8 @@
 name: Release
 
-# Runs when a version tag such as v1.0.0 is pushed. It creates the GitHub release with the
-# built package attached and the matching section of CHANGELOG.md as its notes.
+# Runs when a version tag such as v1.0.0 is pushed. It runs the shared security scan, then creates
+# the GitHub release with the built package attached and the matching section of CHANGELOG.md as
+# its notes.
 # Publishing to PyPI is not wired up yet: it needs the project name and a trusted publisher.
 
 on:
@@ -11,8 +12,19 @@ on:
 permissions: {}
 
 jobs:
+  # A leaked secret fails the scan, and then nothing is published.
+  scan:
+    permissions:
+      contents: read
+    uses: izam-mohammed/.github/.github/workflows/security-scan.yml@f70db1b99c495ebe9c560b0ce34bde1a385f38fb # main
+    with:
+      ecosystem: python
+      python-version: '3.13'
+      codeql-languages: '["python","actions"]'
+
   release:
     name: build and publish the GitHub release
+    needs: scan
     runs-on: ubuntu-latest
     permissions:
       contents: write
