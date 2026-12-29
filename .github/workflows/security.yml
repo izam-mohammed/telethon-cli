@@ -1,9 +1,8 @@
 name: Security
 
+# Run by hand only. A release runs the same scan first, see release.yml.
 on:
-  pull_request:
-  schedule:
-    - cron: '17 3 * * 1'
+  workflow_dispatch:
 
 permissions: {}
 
@@ -11,10 +10,10 @@ jobs:
   scan:
     permissions:
       contents: read
-      pull-requests: write
-    uses: izam-mohammed/.github/.github/workflows/security-scan.yml@136b1cb9efb0af7258f16c170282bd061e83de22 # main
+    uses: izam-mohammed/.github/.github/workflows/security-scan.yml@f70db1b99c495ebe9c560b0ce34bde1a385f38fb # main
     with:
       # python | node | go | shell, pick the one matching this repo
       ecosystem: python
       # the project pins 3.13 in .python-version; the shared default is 3.12
       python-version: '3.13'
+      codeql-languages: '["python","actions"]'

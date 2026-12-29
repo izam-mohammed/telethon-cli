@@ -51,7 +51,7 @@ repository. Problems in the shared security gate itself belong to
 |---|---|
 | Local | pre-commit hooks: gitleaks, private-key detection, linting |
 | Push | GitHub secret scanning with push protection (public repos) |
-| Pull request | Shared security gate: secret detection blocks the merge; dependency, SAST and workflow findings are reported |
+| Release | Shared security gate: secret detection blocks the release; dependency, SAST and workflow findings are reported |
 | Dependencies | Dependabot alerts and weekly update PRs |
 
 The gate is defined in
